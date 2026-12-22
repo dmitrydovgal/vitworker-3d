@@ -1,0 +1,14 @@
+# work files, not used by the site
+masters/
+models/
+old-3d/
+__pycache__/
+/assets/*.mp4
+/assets/sky.jpg
+/assets/sky_1k.hdr
+/assets/flight*.webp
+/assets/asphalt_*
+/assets/fir_*
+/assets/grass_*
+/assets/ground_*
+/assets/pavers_*

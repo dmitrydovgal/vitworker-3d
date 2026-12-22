@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Vitworker: steel structures, welding and assembly</title>
+<link rel="preload" href="assets/inter-tight.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=43">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body>
+<canvas id="gl" aria-hidden="true"></canvas>
+<div id="grid"></div>
+<div id="cover">Vitworker</div>
+
+<header>
+  <a class="logo" href="#flight" aria-label="Vitworker, to the top"></a>
+  <nav aria-label="Main menu"><ul>
+    <li><a href="#flight">Main</a></li>
+    <li><a href="about.html" data-words="team company history milestones halls cranes founder chairman">About us</a></li>
+    <li class="drop"><button type="button" aria-expanded="false">Offer<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button><ul><li><a href="steel-structures.html" data-kind="Service" data-words="halls frames skeletal light platforms stairs balustrades chutes corrosion transport stainless carbon aluminium">Steel structures</a></li><li><a href="welding-services.html" data-kind="Service" data-words="mig mag tig mma fcaw saw 111 114 131 135 136 138 141 aluminium stainless">Welding services</a></li><li><a href="welding-services.html#mobile" data-kind="Service" data-words="on site team hire repairs">Mobile welding</a></li><li><a href="outsourcing.html" data-kind="Service" data-words="workers staff welder fitter locksmith ironworker painter cnc operator production employees">Process outsourcing</a></li><li><a href="assembly-disassembly.html" data-kind="Service" data-words="crane fitters installation dismantling demolition">Assembly and disassembly</a></li></ul></li>
+    <li class="drop"><button type="button" aria-expanded="false">Career<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button><ul><li><a href="career.html" data-words="work jobs vacancies application pay accommodation overtime training">Career at Vitworker</a></li><li><a href="job-machinist.html" data-kind="Job offer" data-words="work jobs career locksmith repair metal">Job offer: Machinist</a></li><li><a href="job-welder.html" data-kind="Job offer" data-words="work jobs career welding">Job offer: Welder</a></li><li><a href="job-cnc-operator.html" data-kind="Job offer" data-words="work jobs career programming machines milling">Job offer: CNC operator</a></li><li><a href="job-assembler.html" data-kind="Job offer" data-words="work jobs career fitter electrical mechanical">Job offer: Assembler</a></li><li><a href="job-painter.html" data-kind="Job offer" data-words="work jobs career painting coating">Job offer: Painter</a></li></ul></li>
+    <li><a href="certificates.html" data-words="iso 3834 1090 15085 9001 prs tuv quality documents letters recommendations">Certificates and references</a></li>
+    <li><a href="blog.html" data-words="articles news guides">Blog</a></li>
+    <li><a href="contact.html" data-words="phone e-mail address form map directions office bus train car">Contact</a></li>
+    <li class="drop lang"><button type="button" aria-expanded="false" aria-label="Language: English">EN<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button><ul><li><button type="button" lang="pl">Polski<small>PL</small></button></li><li><button type="button" lang="en" aria-current="true">English<small>EN</small></button></li><li><button type="button" lang="de">Deutsch<small>DE</small></button></li></ul></li>
+  </ul></nav>
+  <button type="button" class="lens" aria-expanded="false" aria-label="Search"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><g class="a"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></g><path class="b" d="M5 5l14 14M19 5L5 19"/></g></svg></button>
+  <button type="button" class="burger" aria-expanded="false" aria-label="Open menu"><i></i><i></i></button>
+  <div class="finder" hidden>
+    <form role="search" action="https://vitworker.com/en/" method="get"><label class="sr" for="find">Search</label><input id="find" name="s" type="search" placeholder="What are you looking for?" autocomplete="off"></form>
+    <ul></ul><p class="none" role="status"></p>
+  </div>
+</header>
+
+<div id="captions">
+  <div class="cap"><h1 data-type="scroll">We shape steel</h1><p>Scroll to look inside</p></div>
+  <div class="cap"><h2 data-type="scroll">Since 2016</h2><p>200 people · two production halls</p></div>
+  <div class="cap"><h2 data-type="scroll">Four zones, one roof</h2><p>Cutting · Bending and drilling · Welding · Assembly</p></div>
+  <div class="cap"><h2 data-type="scroll">Up to 200 tons a month</h2><p>Welding quality assurance to PN-EN ISO 3834-2</p></div>
+</div>
+<div id="zones" aria-hidden="true"><span>Cutting</span><span>Welding</span><span>Assembly</span><span>Bending and drilling</span></div>
+<div id="bar"><i></i></div>
+
+<main>
+  <section id="flight" class="light" aria-label="The Vitworker hall, outside and inside"></section>
+
+  <section id="statement">
+    <p id="words" data-type="late">We manufacture steel structures and take care of every stage, from the first consultation to final assembly.</p>
+  </section>
+
+  <section id="content" class="paper">
+    <div id="services">
+      <div class="stage">
+        <div class="texts">
+          <div class="count" aria-hidden="true">0<span><i>1</i><i>2</i><i>3</i><i>4</i></span></div>
+          <article class="service"><small>01</small><h2>Steel structures</h2><p>Halls, frames, platforms and stairs. Designed, cut, welded and protected against corrosion at one plant.</p><a href="steel-structures.html">See the service<span class="sr">: Steel structures</span></a></article>
+          <article class="service"><small>02</small><h2>Welding services</h2><p>Carbon steel, stainless and aluminium. MAG, TIG and MMA welding by certified welders to PN-EN ISO 5817.</p><a href="welding-services.html">See the service<span class="sr">: Welding services</span></a></article>
+          <article class="service"><small>03</small><h2>Process outsourcing</h2><p>Welders, fitters, painters and CNC operators who join your team with their work documents ready.</p><a href="outsourcing.html">See the service<span class="sr">: Process outsourcing</span></a></article>
+          <article class="service"><small>04</small><h2>Assembly and disassembly</h2><p>Our fitters and cranes put steel structures up across Europe, and take them down piece by piece.</p><a href="assembly-disassembly.html">See the service<span class="sr">: Assembly and disassembly</span></a></article>
+        </div>
+        <div class="hold"><div class="panel" aria-hidden="true"><canvas></canvas></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="clients">
+    <h2 data-type>Companies we work with</h2>
+    <ul class="wall">
+      <li><img src="assets/logos/kghm.webp" alt="KGHM Polska Miedź" width="144" height="40" loading="lazy"></li>
+      <li><img src="assets/logos/metalko.webp" alt="Metalko" width="151" height="42" loading="lazy"></li>
+      <li><img src="assets/logos/prodmet.webp" alt="ProdMet" width="136" height="39" loading="lazy"></li>
+      <li><img src="assets/logos/ht-laser.webp" alt="HT Laser" width="164" height="32" loading="lazy"></li>
+      <li><img src="assets/logos/cgh.webp" alt="CGH Polska" width="122" height="43" loading="lazy"></li>
+      <li><img src="assets/logos/bsb.webp" alt="BSB Industry" width="99" height="42" loading="lazy"></li>
+    </ul>
+  </section>
+
+  <section id="dive">
+    <div class="edge"></div>
+    <div class="stage">
+      <canvas aria-hidden="true"></canvas>
+      <div id="geo">
+        <h2 data-type="scroll">We operate across Europe</h2>
+        <p>We shape steel, strengthen your team and create your future together in eight countries.</p>
+        <ul><li><button type="button">Germany</button></li><li><button type="button">France</button></li><li><button type="button">Sweden</button></li><li><button type="button">Finland</button></li><li><button type="button">Norway</button></li><li><button type="button">Denmark</button></li><li><button type="button">Poland</button></li><li><button type="button">Netherlands</button></li></ul>
+        <small>Drag the globe</small>
+      </div>
+    </div>
+  </section>
+
+  <section id="facts">
+    <div class="hold"><canvas aria-hidden="true"></canvas></div>
+    <div class="list">
+      <article><p class="ask">How many of us are there?</p><h2 data-type>200 people</h2><p>We currently employ 200 people.</p><small>1 figure = 1 person</small></article>
+      <article><p class="ask">What do we create?</p><h2 data-type>Small and large</h2><p>We create both small and large structures.</p><small>200 parts: a hall, a ladder, shelves, a railing</small></article>
+      <article><p class="ask">What do we have at our disposal?</p><h2 data-type>2,800 m²</h2><p>We have two production halls with a total area of 2,800 square meters.</p><small>1 floor tile = 14 m²</small></article>
+      <article><p class="ask">How much steel do we process?</p><h2 data-type>200 tons</h2><p>Our production resources allow us to process 200 tons of steel per month.</p><small>1 beam = 1 ton</small></article>
+      <article class="final">
+        <h2 data-type>What do we specialize in?</h2>
+        <div>
+          <h3>Steel that lasts for centuries</h3>
+          <p>We have the capability to produce large structures, but we are also open to smaller elements such as ladders, shelves, and railings. We ensure high-quality processing and competitive prices. We carry out entrusted work both at our facilities and at the client’s location.</p>
+          <p>Additionally, we provide support to companies in the HR field within the welding industry. By collaborating with us, you can reduce costs associated with time-consuming recruitment and employee training processes, as well as with vacation and sick leave.</p>
+          <a href="#services">Check out our offer</a>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section id="blog" class="paper after">
+    <div class="top">
+      <h2 data-type>Blog</h2>
+      <div><p>We share knowledge about steel: experience, tips and the latest trends in steel technology.</p><a href="blog.html">All articles</a></div>
+    </div>
+    <div class="posts">
+      <a class="post" href="article-welding.html">
+        <span class="shot"><img src="assets/projects/blog-weld.webp" alt="Weld seam on the edge of a steel structure" width="1050" height="1400" loading="lazy"></span>
+        <time datetime="2024-03-06">March 6, 2024</time>
+        <h3>Comprehensive Guide to Welding Steel Structures: Techniques, Methods, and Practices</h3>
+        <p>Learn about the methods, techniques and common practices for welding steel structures.</p>
+        <b>Read more</b>
+      </a>
+      <a class="post" href="article-steels.html">
+        <span class="shot"><img src="assets/projects/blog-steel.webp" alt="Black steel profiles next to stainless steel pipes" width="1000" height="600" loading="lazy"></span>
+        <time datetime="2024-01-23">January 23, 2024</time>
+        <h3>Black steel and stainless steel: which material to choose?</h3>
+        <p>The advantages and disadvantages of both materials, looked at side by side.</p>
+        <b>Read more</b>
+      </a>
+    </div>
+  </section>
+
+  <section id="projects">
+    <div class="edge"></div>
+    <div class="stage">
+      <canvas aria-hidden="true"></canvas><canvas aria-hidden="true"></canvas>
+      <div class="intro"><h2 data-type>Our projects</h2><p>From design to completion. Steel structures are our passion, and we have been making them since 2016.</p></div>
+      <ul>
+        <li class="project" data-photo="frame" data-ratio="1.3333"><button type="button" aria-label="Open project: Steel frame with a platform"></button><div><h3>Steel frame with a platform</h3><p>A two-level frame, photographed during assembly in our hall.</p></div></li>
+        <li class="project" data-photo="chute" data-ratio="1.3333" data-more="chute-2"><button type="button" aria-label="Open project: Industrial chute"></button><div><h3>Industrial chute</h3><p>A hopper welded into a steel frame, large enough to leave the hall on a low-bed trailer.</p></div></li>
+        <li class="project" data-photo="mezzanine" data-ratio="1.3333" data-more="mezzanine-2 mezzanine-3"><button type="button" aria-label="Open project: Production hall mezzanine extension"></button><div><h3>Production hall mezzanine extension</h3><p>Designed, made and assembled in a working production hall.</p><template><h3>Scope of work</h3><ul><li>Design of the new, extended mezzanine, prepared so that work in the rest of the hall could go on</li><li>Cutting, welding and preparation of all steel elements in our workshop</li><li>Assembly in the client’s production hall</li></ul><h3>Challenges and solutions</h3><p>The new part had to fit the existing hall. Our welding team ran a detailed technical analysis of stability and safety, used MIG welding and worked together with the client’s engineers.</p><h3>Final result</h3><p>A solid, stable mezzanine floor that gave the plant more usable area and a better layout of machines and materials.</p></template></div></li>
+        <li class="project" data-photo="cylinder" data-ratio="0.86"><button type="button" aria-label="Open project: Cylindrical steel structure"></button><div><h3>Cylindrical steel structure</h3><p>Rolled and welded plate with an access opening and rows of pipe connections, under our 16 t crane.</p></div></li>
+        <li class="project" data-photo="hood" data-ratio="1.3333"><button type="button" aria-label="Open project: Stainless steel housing"></button><div><h3>Stainless steel housing</h3><p>Welded stainless sheets, still in their protective film.</p></div></li>
+        <li class="project" data-photo="tanks" data-ratio="0.78" data-more="tanks-2 tanks-3"><button type="button" aria-label="Open project: Connecting tanks to the plant’s system"></button><div><h3>Connecting tanks to the plant’s system</h3><p>Pipes, fittings and supports that tie the tanks into production.</p><template><h3>Scope of work</h3><ul><li>Layout and assembly of steel process pipelines with valves and support structures</li><li>Assembly of system components such as pumps, heat exchangers and sensors</li><li>Sealed welded or flanged connections, checked with pressure tests</li></ul><h3>Challenges and solutions</h3><p>New connections had to join a complex installation that was already in use. It took precise fitting, work in confined spaces and close coordination with the client’s staff to keep downtime short.</p><h3>Final result</h3><p>The tanks are part of the plant’s technological process, with a smooth and controlled flow of materials.</p></template></div></li>
+        <li class="project" data-photo="cone" data-ratio="0.95"><button type="button" aria-label="Open project: Conical frame"></button><div><h3>Conical frame</h3><p>A small structure: bent ribs joined by steel rings.</p></div></li>
+        <li class="project" data-photo="pipes" data-ratio="0.78"><button type="button" aria-label="Open project: Pipelines"></button><div><h3>Pipelines</h3><p>Pipe sections with flanges and rows of outlets, ready for installation.</p></div></li>
+        <li class="project" data-photo="sewage" data-ratio="1.3333" data-more="sewage-2 sewage-3"><button type="button" aria-label="Open project: Sewage pipeline installation"></button><div><h3>Sewage pipeline installation</h3><p>A full wastewater line installed in an operating plant.</p><template><h3>Scope of work</h3><ul><li>Planning and preparing the pipeline route around the plant’s existing infrastructure</li><li>Welding, bolting and assembly of the steel pipeline with its suspension and supports</li><li>Leak-proof connection to the plant’s sewage system</li></ul><h3>Challenges and solutions</h3><p>The plant kept working during the installation, so the schedule followed its production cycle. Prefabricated elements and careful logistics kept the work safe next to running machines and at height.</p><h3>Final result</h3><p>A sealed, durable wastewater system ready for long-term operation in a demanding industrial environment.</p></template></div></li>
+      </ul>
+      <div class="outro"><p>Your project could hang here</p><a href="#order">Tell us about it</a></div>
+    </div>
+  </section>
+
+  <section id="order" class="paper">
+    <div class="who">
+      <h2 data-type>It’s worth being with us</h2>
+      <ul class="people">
+        <li><h3>Kamil Cieślar</h3><p>Technical Director</p><a href="tel:+48505441232">+48 505 441 232</a><a href="mailto:kamil.cieslar@vitworker.com">kamil.cieslar<wbr>@vitworker.com</a><button type="button" data-topic="Steel structures">Write about steel</button></li>
+        <li><h3>Agata Saganowska</h3><p>Chief Operating Officer</p><a href="tel:+48790799294">+48 790 799 294</a><a href="mailto:agata.saganowska@vitworker.com">agata.saganowska<wbr>@vitworker.com</a><button type="button" data-topic="Employee outsourcing">Write about outsourcing</button></li>
+      </ul>
+    </div>
+    <div class="card">
+      <div class="photo"><img src="assets/press.webp" alt="Operator at a press brake in the Vitworker hall" width="1500" height="830" loading="lazy"></div>
+      <form novalidate>
+        <h3>Contact us</h3>
+        <label>Name and surname<input name="person" autocomplete="name" required></label>
+        <label>E-mail<input name="email" type="email" autocomplete="email" required></label>
+        <label>Topic<input name="topic"></label>
+        <label>Phone number<input name="phone" type="tel" autocomplete="tel"></label>
+        <label class="wide">Message (optional)<textarea name="message" rows="2"></textarea></label>
+        <button type="submit">Send</button><p class="note" role="status"></p>
+      </form>
+    </div>
+    <div class="follow">
+      <h3>Stay updated with us</h3>
+      <p>Follow our profiles, where we regularly post updates on our current projects and the full scope of our activities.</p>
+      <ul class="social"><li><a href="https://www.facebook.com/Vitworker/"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-fb"/></svg>Facebook</a></li><li><a href="https://www.youtube.com/@vitworkersp.zo.o.1737"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-yt"/></svg>YouTube</a></li><li><a href="https://www.linkedin.com/company/vitworker"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-in"/></svg>LinkedIn</a></li><li><a href="https://www.instagram.com/_vitworker/"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-ig"/></svg>Instagram</a></li></ul>
+    </div>
+  </section>
+
+  <footer id="end">
+    <canvas aria-hidden="true"></canvas>
+    <div class="edge"></div>
+    <div class="call"><h2 data-type>Here, metalworking becomes an art</h2><a href="tel:+48535239565">Call +48 535 239 565</a></div>
+    <div class="map">
+      <div class="brand"><a href="#flight"><img src="assets/logo-white.webp" alt="Vitworker, back to the top" width="700" height="130" loading="lazy"></a><p>Welding quality assurance<br>to PN-EN ISO 3834-2</p></div>
+      <nav aria-label="Services"><h3>Services</h3><a href="steel-structures.html">Steel structures</a><a href="welding-services.html">Welding services</a><a href="welding-services.html#mobile">Mobile welding</a><a href="assembly-disassembly.html">Assembly and disassembly</a><a href="outsourcing.html">Outsourcing</a></nav>
+      <nav aria-label="Company"><h3>Company</h3><a href="about.html">About us</a><a href="#projects">Projects</a><a href="blog.html">Blog</a><a href="contact.html">Contact</a><a href="career.html">Careers</a><a href="certificates.html">Certifications</a></nav>
+      <div class="reach"><h3>Reach us</h3><address>ul. Grunwaldzka 235<br>85-438 Bydgoszcz, Poland</address><a href="mailto:biuro@vitworker.com">biuro@vitworker.com</a><ul class="social"><li><a href="https://www.facebook.com/Vitworker/" aria-label="Facebook"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-fb"/></svg></a></li><li><a href="https://www.youtube.com/@vitworkersp.zo.o.1737" aria-label="YouTube"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-yt"/></svg></a></li><li><a href="https://www.linkedin.com/company/vitworker" aria-label="LinkedIn"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-in"/></svg></a></li><li><a href="https://www.instagram.com/_vitworker/" aria-label="Instagram"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-ig"/></svg></a></li></ul></div>
+    </div>
+    <div class="legal"><span>© 2026 Vitworker</span><a href="https://vitworker.com/wp-content/uploads/2024/01/J-ang-regulamin-serwisu.pdf">Terms of Service</a><a href="https://vitworker.com/wp-content/uploads/2024/01/Privacy-Policy.pdf">Privacy Policy</a><a href="https://vitworker.com/wp-content/uploads/2024/01/J-ang-rodo.pdf">GDPR</a></div>
+  </footer>
+</main>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-fb" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2a10 10 0 0 0-1.6 19.87V14.9H7.9V12h2.5V9.8c0-2.5 1.5-3.9 3.77-3.9 1.1 0 2.23.2 2.23.2v2.46h-1.26c-1.24 0-1.62.77-1.62 1.56V12h2.77l-.44 2.9h-2.33v6.97A10 10 0 0 0 12 2z"/></symbol>
+  <symbol id="i-yt" viewBox="0 0 24 24"><path fill="currentColor" d="M5 4.5h14a4 4 0 0 1 4 4v7a4 4 0 0 1-4 4H5a4 4 0 0 1-4-4v-7a4 4 0 0 1 4-4zm4.8 4.1v6.8l5.9-3.4z"/></symbol>
+  <symbol id="i-in" viewBox="0 0 24 24"><path fill="currentColor" d="M4 2h16a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm1.2 7.6V19H8V9.6zM6.6 5a1.65 1.65 0 1 0 0 3.3 1.65 1.65 0 0 0 0-3.3zM9.9 9.6V19h2.8v-4.9c0-1.4.6-2.2 1.7-2.2s1.6.8 1.6 2.2V19h2.8v-5.5c0-2.7-1.4-4.1-3.4-4.1-1.3 0-2.2.6-2.7 1.4V9.6z"/></symbol>
+  <symbol id="i-ig" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.2"/></g><circle cx="17.2" cy="6.8" r="1.3" fill="currentColor"/></symbol>
+</svg>
+<dialog id="project-view" aria-label="Project">
+  <button type="button" class="close">Close</button>
+  <div class="inside">
+    <div><figure><img alt=""></figure><div class="thumbs"></div></div>
+    <div><div class="words"></div><button type="button" class="next">Next project</button></div>
+  </div>
+</dialog>
+<script type="module" src="services.js?v=43"></script>
+<script type="module" src="geography.js?v=43"></script>
+<script type="module" src="header.js?v=43"></script>
+<script type="module" src="flight.js?v=43"></script>
+<script type="module" src="facts.js?v=43"></script>
+<script type="module" src="projects.js?v=43"></script>
+<script type="module" src="ending.js?v=43"></script>
+</body>
+</html>
