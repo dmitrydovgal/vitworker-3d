@@ -1,6 +1,6 @@
 // Career: people climb a staircase of steel beams; every offer has its own giant tool.
-import { Picture, Stage, loop, picker, V, hash, smooth, calm, INK, BLUE, DEEP, SKY, PALE, STEEL, WHITE } from './boxes.js?v=43';
-import { TOOLS } from './jobs.js?v=43';
+import { Picture, Stage, loop, picker, V, hash, smooth, calm, INK, BLUE, DEEP, SKY, PALE, STEEL, WHITE } from './boxes.js?v=44';
+import { TOOLS } from './jobs.js?v=44';
 
 const N = 8, DX = 1.35, DY = 0.62;
 function stairs() {

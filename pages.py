@@ -29,6 +29,7 @@ def page(file, title, about, topic, ask, tab, body, script, nxt=None, label='Nex
 <title>{title} | Vitworker</title>
 <meta name="description" content="{about}">
 <link rel="preload" href="assets/inter-tight.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="icon" type="image/svg+xml" href="assets/icon.svg">
 <link rel="stylesheet" href="style.css?v={VER}">
 <link rel="stylesheet" href="service.css?v={VER}">
 <script type="importmap">{{"imports":{{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}}}</script>
@@ -407,3 +408,6 @@ for key, title, iso, day, img, alt, polish, after, scene in ARTICLES:
       + part(first) + scene + part(second)
       + '  <section class="why night" id="questions"><h2 class="big" data-type>Questions</h2>' + folds([q.strip().split('\n', 1) for q in qa]) + '</section>\n',
       'page-article.js', (f'article-{after}.html', nxt[1]), 'Next article')
+# the list of articles for the search in the header
+import json
+(HERE / 'guides.js').write_text('// Made by pages.py: the articles for the search in the header.\nexport const GUIDES = ' + json.dumps([[a[1], ' '.join(re.findall(r'^(?:## |\?\? )(.+)$', (HERE / 'texts' / f'{a[0]}.md').read_text(encoding='utf-8'), re.M) + re.findall(r'<(?:h3|button)[^>]*>([^<]+)', a[8])), f'article-{a[0]}.html'] for a in ARTICLES], indent=1) + ';\n', encoding='utf-8', newline='\n')

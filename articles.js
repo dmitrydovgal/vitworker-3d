@@ -1,5 +1,5 @@
 // Drawings for the articles: the six from the book on the Blog page and the scenes inside the articles.
-import { Picture, V, X, Y, Z, clamp, smooth, hash, turn, INK, BLUE, DEEP, SKY, PALE, STEEL, WHITE } from './boxes.js?v=43';
+import { Picture, V, X, Y, Z, clamp, smooth, hash, turn, INK, BLUE, DEEP, SKY, PALE, STEEL, WHITE } from './boxes.js?v=44';
 
 export const draw = {
 structure: [(p) => {

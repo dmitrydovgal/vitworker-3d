@@ -1,5 +1,5 @@
 // Welding services: the pointer is a torch on the first screen; five processes drawn in section.
-import { loop, story, clamp, smooth, mix, hash, calm } from './boxes.js?v=43';
+import { loop, story, clamp, smooth, mix, hash, calm } from './boxes.js?v=44';
 const TAU = Math.PI * 2;
 
 /* ---------- the torch ---------- */

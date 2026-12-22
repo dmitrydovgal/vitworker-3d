@@ -1,5 +1,5 @@
 // Certificates and references: a press that stamps steel sheets, and a drawing of what each certificate covers.
-import { Picture, Stage, loop, story, V, X, Y, clamp, smooth, hash, turn, calm, INK, BLUE, DEEP, SKY, PALE, STEEL, WHITE } from './boxes.js?v=43';
+import { Picture, Stage, loop, story, V, X, Y, clamp, smooth, hash, turn, calm, INK, BLUE, DEEP, SKY, PALE, STEEL, WHITE } from './boxes.js?v=44';
 
 /* ---------- first screen: the press ---------- */
 const N = 7, STEP = 2.4, TIME = 2.7;

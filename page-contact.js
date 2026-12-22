@@ -1,6 +1,6 @@
 // Contact: a model of the streets around ul. Grunwaldzka 235, the same model for the way by car, bus and train.
-import { Picture, Stage, loop, story, V, X, Y, clamp, hash, turn, calm, INK, BLUE, DEEP, SKY, PALE, STEEL, WHITE } from './boxes.js?v=43';
-import { HOUSES, WAYS, TREES, STOPS } from './place.js?v=43';
+import { Picture, Stage, loop, story, V, X, Y, clamp, hash, turn, calm, INK, BLUE, DEEP, SKY, PALE, STEEL, WHITE } from './boxes.js?v=44';
+import { HOUSES, WAYS, TREES, STOPS } from './place.js?v=44';
 
 const TOP = 0.7, HALF = 13;
 const EAST = [[-11.93, -13], [-11.01, -12.5], [-6.29, -10.29], [-4.59, -9.46], [-0.05, -7.31], [2.54, -6.2], [7.37, -3.96], [9.52, -2.98], [13, -1.36]];

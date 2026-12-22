@@ -1,5 +1,5 @@
 // About us: the name welded out of beams, the history of the halls to scale, the two halls with their cranes.
-import { Picture, Stage, loop, story, picker, V, X, Y, Z, hash, turn, calm, INK, BLUE, DEEP, SKY, PALE, STEEL, WHITE } from './boxes.js?v=43';
+import { Picture, Stage, loop, story, picker, V, X, Y, Z, hash, turn, calm, INK, BLUE, DEEP, SKY, PALE, STEEL, WHITE } from './boxes.js?v=44';
 
 /* ---------- the name ---------- */
 // strokes of every letter in a frame three units high

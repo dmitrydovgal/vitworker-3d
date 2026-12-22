@@ -1,5 +1,5 @@
 // Drawings for Career and the five job offers: a giant tool for every trade and small scenes of the work.
-import { Picture, V, X, Y, Z, clamp, smooth, hash, turn, INK, BLUE, DEEP, SKY, PALE, STEEL, WHITE } from './boxes.js?v=43';
+import { Picture, V, X, Y, Z, clamp, smooth, hash, turn, INK, BLUE, DEEP, SKY, PALE, STEEL, WHITE } from './boxes.js?v=44';
 
 const HOLD = [[-0.2, 1.1, 0.42], [0.2, 1.1, 0.42]], REACH = [[-0.2, 1.3, 0.55], [0.2, 1.3, 0.55]], UP = [[-0.3, 0.82, 0.05], [0.35, 1.95, 0.25]];
 const none = (s) => s.setScalar(0.0001);

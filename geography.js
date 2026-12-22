@@ -3,7 +3,7 @@
 // of the square pattern, and out of the dark a globe is put together from lines. At the end the
 // camera flies back out: the dark becomes a window that shrinks away on the white page (facts.js follows).
 
-import { startHeadings } from './type.js?v=43';
+import { startHeadings } from './type.js?v=44';
 
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };

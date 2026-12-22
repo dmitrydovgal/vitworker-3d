@@ -1,6 +1,6 @@
 // Blog: a book whose pages turn and whose articles stand up from them; carbon and stainless steel in one structure.
-import { draw, tower } from './articles.js?v=43';
-import { Picture, Stage, loop, V, Y, Z, clamp, smooth, turn, calm, INK, BLUE, DEEP, SKY, PALE, STEEL, WHITE } from './boxes.js?v=43';
+import { draw, tower } from './articles.js?v=44';
+import { Picture, Stage, loop, V, Y, Z, clamp, smooth, turn, calm, INK, BLUE, DEEP, SKY, PALE, STEEL, WHITE } from './boxes.js?v=44';
 
 /* ---------- the book ---------- */
 const W = 4.7, D = 6.6, TOP = 0.66, LEAF = 8, leaf = { m: 1 };

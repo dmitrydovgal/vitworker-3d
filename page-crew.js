@@ -1,5 +1,5 @@
 // Process outsourcing: a crowd on the first screen and a walk along six workplaces.
-import { Picture, Stage, loop, story, V, X, Y, Z, mix, hash, turn, smooth, clamp, calm, INK, BLUE, DEEP, SKY, PALE, STEEL, WHITE } from './boxes.js?v=43';
+import { Picture, Stage, loop, story, V, X, Y, Z, mix, hash, turn, smooth, clamp, calm, INK, BLUE, DEEP, SKY, PALE, STEEL, WHITE } from './boxes.js?v=44';
 
 const tones = [BLUE, SKY, DEEP, BLUE, PALE];
 function crowd() {

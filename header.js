@@ -1,3 +1,4 @@
+import { GUIDES } from './guides.js?v=44';
 // Menu, language list (look only for now) and search over this page and the pages of vitworker.com.
 const header = document.querySelector('header'), root = document.documentElement;
 const burger = header.querySelector('.burger'), menu = header.querySelector('nav');
@@ -45,7 +46,7 @@ function collect() {
   const all = [], add = (title, text, where, href, act) => { if (title && !all.some((x) => x.a === plain(title) && (x.where === where || where === 'Page'))) all.push({ title, where, href, act, a: plain(title), b: plain(text || '') }); };
   document.querySelectorAll('.service').forEach((s) => add(read(s.querySelector('h2')), read(s.querySelector('p')), 'Service', s.querySelector('a').href));
   document.querySelectorAll('.project').forEach((p) => add(read(p.querySelector('h3')), p.textContent + (p.querySelector('template')?.content.textContent || ''), 'Project', '#projects', () => p.querySelector('button').click()));
-  document.querySelectorAll('.post, .reads a').forEach((p) => add(read(p.querySelector('h3')), read(p.querySelector('p')), 'Blog', p.href));
+  for (const [title, words, file] of GUIDES) add(title, words, 'Blog', file);
   menu.querySelectorAll('a').forEach((a) => add(a.textContent.trim(), a.dataset.words, a.dataset.kind || 'Page', a.getAttribute('href')));
   [['#clients', 'clients logos partners'], ['#dive', 'countries germany france sweden finland norway denmark poland netherlands map'], ['#facts', 'employees tons area halls steel'], ['#order', 'contact form phone address message write']]
     .forEach(([id, words]) => document.querySelector(id) && add(read(document.querySelector(`${id} h2`)), words + ' ' + document.querySelector(id).textContent, 'On this page', id));

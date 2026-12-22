@@ -1,7 +1,7 @@
 // First scene: the hall from outside, taken apart, put together as the inside with four zones, then the bare steel
 // and a flight through it into the dark. One gesture plays the way to the next stop, where a heading is typed.
 import * as THREE from 'three';
-import { buildHall, ZONES, V, mix, hash, HALF, EAVE } from './hall.js?v=43';
+import { buildHall, ZONES, V, mix, hash, HALF, EAVE } from './hall.js?v=44';
 
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };

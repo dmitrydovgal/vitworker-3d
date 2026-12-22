@@ -1,5 +1,5 @@
 // Steel structures: a frame on the first screen, the way of a structure from drawing to assembly, seven kinds of work.
-import { Picture, Stage, loop, story, picker, V, X, Y, Z, mix, hash, turn, smooth, calm, INK, BLUE, DEEP, SKY, PALE, STEEL, WHITE } from './boxes.js?v=43';
+import { Picture, Stage, loop, story, picker, V, X, Y, Z, mix, hash, turn, smooth, calm, INK, BLUE, DEEP, SKY, PALE, STEEL, WHITE } from './boxes.js?v=44';
 
 /* ---------- frames, stairs, railings ---------- */
 function rack(p, x0, z0, xs, zs, ys, o = {}) {                  // columns and beams of a skeleton

@@ -1,5 +1,5 @@
 // Shared by the pages of the services: headings, header colour, glow under the pointer, pictures that open.
-import { startHeadings } from './type.js?v=43';
+import { startHeadings } from './type.js?v=44';
 startHeadings();
 document.querySelectorAll('.top h1').forEach((h) => setTimeout(() => h.classList.add('go'), 250));
 

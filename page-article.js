@@ -1,7 +1,7 @@
 // One article: its drawing on the first screen, a scene that explains the subject, the list of chapters beside the text.
-import { Picture, Stage, loop, story, picker, V, hash, turn, clamp, calm, INK, BLUE, DEEP, SKY, PALE, STEEL, WHITE } from './boxes.js?v=43';
-import { big, tower, hall, closed, haul, tig, coat, steps, mount } from './articles.js?v=43';
-import { weld, bend, paint, measure, erect, repair } from './jobs.js?v=43';
+import { Picture, Stage, loop, story, picker, V, hash, turn, clamp, calm, INK, BLUE, DEEP, SKY, PALE, STEEL, WHITE } from './boxes.js?v=44';
+import { big, tower, hall, closed, haul, tig, coat, steps, mount } from './articles.js?v=44';
+import { weld, bend, paint, measure, erect, repair } from './jobs.js?v=44';
 
 const root = document.querySelector('.top'), name = root.id;
 const HERO = { assembly: () => hall(4), fire: () => coat('paint') };
