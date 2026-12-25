@@ -7,11 +7,13 @@
 <title>Vitworker: steel structures, welding and assembly</title>
 <link rel="preload" href="assets/inter-tight.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" type="image/svg+xml" href="assets/icon.svg">
-<link rel="stylesheet" href="style.css?v=44">
+<link rel="stylesheet" href="style.css?v=49">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 </head>
 <body>
 <canvas id="gl" aria-hidden="true"></canvas>
+<video class="film front" data-src="assets/film/hall.mp4?v=2" poster="assets/film/hall.webp?v=2" muted playsinline preload="none" tabindex="-1" aria-hidden="true"></video>
+<video class="film" data-src="assets/film/hall-back.mp4?v=2" muted playsinline preload="none" tabindex="-1" aria-hidden="true"></video>
 <div id="grid"></div>
 <div id="cover">Vitworker</div>
 
@@ -61,7 +63,7 @@
           <article class="service"><small>03</small><h2>Process outsourcing</h2><p>Welders, fitters, painters and CNC operators who join your team with their work documents ready.</p><a href="outsourcing.html">See the service<span class="sr">: Process outsourcing</span></a></article>
           <article class="service"><small>04</small><h2>Assembly and disassembly</h2><p>Our fitters and cranes put steel structures up across Europe, and take them down piece by piece.</p><a href="assembly-disassembly.html">See the service<span class="sr">: Assembly and disassembly</span></a></article>
         </div>
-        <div class="hold"><div class="panel" aria-hidden="true"><canvas></canvas></div></div>
+        <div class="hold"><div class="panel" aria-hidden="true"><canvas></canvas><canvas></canvas><canvas></canvas></div></div>
       </div>
     </div>
   </section>
@@ -206,11 +208,11 @@
     <div><div class="words"></div><button type="button" class="next">Next project</button></div>
   </div>
 </dialog>
-<script type="module" src="services.js?v=44"></script>
-<script type="module" src="geography.js?v=44"></script>
+<script type="module" src="services.js?v=59"></script>
+<script type="module" src="geography.js?v=45"></script>
 <script type="module" src="header.js?v=44"></script>
-<script type="module" src="flight.js?v=44"></script>
-<script type="module" src="facts.js?v=44"></script>
+<script type="module" src="flight.js?v=49"></script>
+<script type="module" src="facts.js?v=59"></script>
 <script type="module" src="projects.js?v=44"></script>
 <script type="module" src="ending.js?v=44"></script>
 </body>

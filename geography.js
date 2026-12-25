@@ -199,14 +199,17 @@ function startDive() {
         px = x; py = y; pz = z;
       }
     }
-    ctx.lineCap = 'round';
+    ctx.lineCap = 'butt'; ctx.lineJoin = 'bevel';               // round ends on thousands of short lines cost a third of the frame rate
     lists.forEach((l, i) => {
       if (!l.length) return;
       const [rgb, light] = TONES[(i / 3) | 0], side = i % 3;
       ctx.strokeStyle = `rgba(${rgb},${light * (side === 1 ? 0.13 : side === 2 ? 0.7 : 1) * smooth(0, 0.12, build)})`;
       ctx.lineWidth = i > 5 ? 1.15 : 0.8;
       ctx.beginPath();
-      for (let k = 0; k < l.length; k += 4) { ctx.moveTo(l[k], l[k + 1]); ctx.lineTo(l[k + 2], l[k + 3]); }
+      for (let k = 0; k < l.length; k += 4) {
+        if (!k || l[k] !== l[k - 2] || l[k + 1] !== l[k - 1]) ctx.moveTo(l[k], l[k + 1]);
+        ctx.lineTo(l[k + 2], l[k + 3]);
+      }
       ctx.stroke();
     });
     const rim = smooth(0.7, 1, build);

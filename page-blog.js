@@ -1,14 +1,14 @@
 // Blog: a book whose pages turn and whose articles stand up from them; carbon and stainless steel in one structure.
-import { draw, tower } from './articles.js?v=44';
-import { Picture, Stage, loop, V, Y, Z, clamp, smooth, turn, calm, INK, BLUE, DEEP, SKY, PALE, STEEL, WHITE } from './boxes.js?v=44';
+import { draw, tower } from './articles.js?v=59';
+import { Picture, Stage, loop, V, Y, Z, clamp, smooth, turn, calm, INK, BLUE, DEEP, SKY, PALE, STEEL, WHITE } from './boxes.js?v=59';
 
 /* ---------- the book ---------- */
-const W = 4.7, D = 6.6, TOP = 0.66, LEAF = 8, leaf = { m: 1 };
+const W = 4.7, D = 6.6, TOP = 0.62, LEAF = 8, leaf = { m: 1 };
 function book(p) {
   for (const m of [-1, 1]) p.box(m * (W / 2 + 0.1), 0.05, 0, W + 0.2, 0.1, D + 0.4, BLUE, { push: 0 });
   p.box(0, 0.05, 0, 0.5, 0.12, D + 0.4, DEEP, { push: 0 });
   for (let k = 0; k < 6; k++) for (const m of [-1, 1]) p.box(m * (W / 2 - k * 0.02), 0.14 + k * 0.088, 0, W - k * 0.04, 0.08, D - 0.02 * k, k % 2 ? PALE : WHITE, { push: 0 });
-  for (const m of [-1, 1]) for (let k = 0; k < 4; k++) { const l = [3.7, 3.4, 3.8, 2.2][k]; p.box(m * W / 2 - 1.9 + l / 2, TOP, 1.75 + k * 0.34, l, 0.014, 0.1, k ? STEEL : BLUE, { push: 0 }); }
+  for (const m of [-1, 1]) for (let k = 0; k < 4; k++) { const l = [3.7, 3.4, 3.8, 2.2][k]; p.box(m * W / 2 - 1.9 + l / 2, TOP + 0.006, 1.75 + k * 0.34, l, 0.014, 0.1, k ? STEEL : BLUE, { push: 0 }); }
   // the leaf being turned: strips that follow one another, so the paper bends
   const w = (W - 0.12) / LEAF, up = V(0, 0, 0), z = V(0, 0, 0);
   for (let i = 0; i < LEAF; i++) p.box(w * (i + 0.5), TOP, 0, w * 1.04, 0.02, D - 0.14, WHITE, { push: 0, live: (a, s, t, q) => {
@@ -18,9 +18,8 @@ function book(p) {
   } });
 }
 const make = (draw, k = 1, dx = 0, dz = -0.9) => {
-  const p = new Picture({ yaw: -0.42, pitch: 0.42, mid: V(0, 1.75, 0), radius: 4.9, push: 0.45 }); book(p); const from = p.items.length; draw(p);
-  for (const e of p.items.slice(from)) { e.p.multiplyScalar(k).add(V(dx, TOP + 0.02, dz)); e.s.multiplyScalar(k); }
-  p.from = from; return p;
+  const p = new Picture({ yaw: -0.42, pitch: 0.42, mid: V(0, 1.75, 0), radius: 4.9, push: 0.45 }); book(p); const mark = p.mark; draw(p); p.shift(mark, k, V(dx, TOP, dz));
+  p.from = mark[0]; return p;
 };
 // the same page with everything still inside it
 const shut = (p) => { const f = new Picture({ yaw: p.yaw, pitch: p.pitch, mid: p.mid, radius: p.radius, push: 0 }); f.items = p.items.map((e, i) => i < p.from ? e : { ...e, live: null, p: V(e.p.x * 0.92, TOP - 0.1, e.p.z), s: e.s.clone().multiplyScalar(0.001) }); return f; };
@@ -60,7 +59,7 @@ document.querySelectorAll('.post').forEach((el) => watch.observe(el));
     now = calm ? goal : now + (goal - now) * (1 - Math.exp(-6 * dt)); root.style.setProperty('--v', now.toFixed(3)); input.style.setProperty('--v', now.toFixed(3));
     stage.draw(A, B, now, own ? 0 : t, dt, { spread: 0.86, fly: 0 });
   }, () => {
-    A = tower([BLUE, DEEP, INK, STEEL]); B = tower([WHITE, PALE, SKY, WHITE]); for (const e of [...A.items, ...B.items]) e.late = 1 - e.late;
+    A = tower([BLUE, DEEP, INK, STEEL]); B = tower([WHITE, PALE, SKY, WHITE, STEEL]); for (const e of [...A.items, ...B.items]) e.late = 1 - e.late;
     stage = new Stage(canvas, [A, B], { wide: { w: 0.36, h: 0.33, x: 0, y: -0.02 }, tall: { w: 0.4, h: 0.2, x: 0, y: -0.06 } });
   });
 }

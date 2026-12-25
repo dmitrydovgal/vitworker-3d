@@ -1,7 +1,7 @@
 // One article: its drawing on the first screen, a scene that explains the subject, the list of chapters beside the text.
-import { Picture, Stage, loop, story, picker, V, hash, turn, clamp, calm, INK, BLUE, DEEP, SKY, PALE, STEEL, WHITE } from './boxes.js?v=44';
-import { big, tower, hall, closed, haul, tig, coat, steps, mount } from './articles.js?v=44';
-import { weld, bend, paint, measure, erect, repair } from './jobs.js?v=44';
+import { Picture, Stage, loop, story, picker, V, hash, turn, clamp, calm, INK, BLUE, DEEP, SKY, PALE, STEEL, WHITE } from './boxes.js?v=59';
+import { big, tower, hall, closed, haul, tig, coat, steps, mount } from './articles.js?v=59';
+import { weld, bend, paint, measure, erect, repair } from './jobs.js?v=59';
 
 const root = document.querySelector('.top'), name = root.id;
 const HERO = { assembly: () => hall(4), fire: () => coat('paint') };
@@ -23,7 +23,7 @@ if (PICK[name]) picker(document.getElementById('range'), PICK[name](), { night: 
 if (name === 'steels') {
   const box = document.getElementById('compare'), input = box.querySelector('input'); let stage, A, B, now = 0.5, own = false; input.addEventListener('input', () => { own = true; });
   loop(box, (t, dt) => { if (!own && !calm) input.value = 50 + Math.sin(t * 0.5) * 32; const goal = input.value / 100; now = calm ? goal : now + (goal - now) * (1 - Math.exp(-6 * dt)); box.style.setProperty('--v', now.toFixed(3)); input.style.setProperty('--v', now.toFixed(3)); stage.draw(A, B, now, own ? 0 : t, dt, { spread: 0.86, fly: 0 }); }, () => {
-    A = tower([BLUE, DEEP, INK, STEEL]); B = tower([WHITE, PALE, SKY, WHITE]); for (const e of [...A.items, ...B.items]) e.late = 1 - e.late;
+    A = tower([BLUE, DEEP, INK, STEEL]); B = tower([WHITE, PALE, SKY, WHITE, STEEL]); for (const e of [...A.items, ...B.items]) e.late = 1 - e.late;
     stage = new Stage(box.querySelector('canvas'), [A, B], { wide: { w: 0.36, h: 0.33, x: 0, y: -0.02 }, tall: { w: 0.4, h: 0.2, x: 0, y: -0.06 } });
   });
 }

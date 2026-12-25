@@ -1,6 +1,6 @@
 // One job offer: the giant tool of the trade on the first screen and its tasks further down.
-import { Picture, Stage, loop, story, V, hash, turn, calm } from './boxes.js?v=44';
-import { TOOLS, WORK } from './jobs.js?v=44';
+import { Picture, Stage, loop, story, V, hash, turn, calm } from './boxes.js?v=59';
+import { TOOLS, WORK } from './jobs.js?v=59';
 
 const job = document.querySelector('.top').id;
 {

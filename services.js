@@ -1,249 +1,181 @@
-// Four services in one pinned screen: text on the left, a white line drawing on the right.
-// Every drawing is a list of line segments made anew each frame. Between two services
-// segment number i of one drawing travels to segment number i of the next one.
+// Four services in one pinned screen: text on the left, a drawing in light steel on the right.
+// Every drawing is a list of solid parts put down anew each frame (solids.js). Between two services
+// the bars of one drawing fly into the places of the bars of the next one.
 // Units are close to metres, y is up, each drawing sits around the origin.
+import { TAU, clamp, smooth, mix, mix3, add, sub, cross, len, norm, mod, hash, X, Y, Z, NONE, spin, qrot, STEEL, PALE, PLATE, BOLT, BLUE, DEEP, INK, STONE, WOOD, GLASS, COPPER, Pen, Solids, addShape, cutBeam, flat, person, along } from './solids.js?v=8';
 
-const N = 2300;                                                // most segments one drawing may use
-const STRIDE = 8;                                              // x y z  x y z  brightness  heat
-const TAU = Math.PI * 2;
-
-const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
-const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
-const mix = (a, b, k) => a + (b - a) * k;
-const mix3 = (a, b, k) => [mix(a[0], b[0], k), mix(a[1], b[1], k), mix(a[2], b[2], k)];
-const add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
-const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-const len = (a) => Math.hypot(a[0], a[1], a[2]);
-const norm = (a) => { const l = len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
-const mod = (a, n) => ((a % n) + n) % n;
-const hash = (n) => { const s = Math.sin(n * 127.1 + 11.7) * 43758.5453; return s - Math.floor(s); };
-
-/* ---------- pen ---------- */
-class Pen {
-  constructor() { this.data = new Float32Array(N * STRIDE); this.n = 0; this.labels = []; }
-  start() { this.n = 0; this.labels.length = 0; }
-  line(a, b, light = 1, heat = 0) {
-    if (this.n >= N) return;
-    this.data.set([a[0], a[1], a[2], b[0], b[1], b[2], light, heat], this.n++ * STRIDE);
-  }
-  loop(pts, light, heat) { for (let i = 0; i < pts.length; i++) this.line(pts[i], pts[(i + 1) % pts.length], light, heat); }
-  path(pts, light, heat) { for (let i = 1; i < pts.length; i++) this.line(pts[i - 1], pts[i], light, heat); }
-  ring(c, u, v, ru, rv, n, light) {
-    const p = [];
-    for (let i = 0; i < n; i++) { const a = i / n * TAU; p.push(add(add(c, u, Math.cos(a) * ru), v, Math.sin(a) * rv)); }
-    this.loop(p, light);
-    return p;
-  }
-  tube(a, b, ra, rb, n, light) {
-    const [u, v] = basis(sub(b, a));
-    const p = this.ring(a, u, v, ra, ra, n, light), q = this.ring(b, u, v, rb, rb, n, light);
-    for (let i = 0; i < n; i++) this.line(p[i], q[i], light);
-  }
-  box(c, sx, sy, sz, light) {
-    const p = (y) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, z]) => [c[0] + x * sx / 2, c[1] + y * sy / 2, c[2] + z * sz / 2]);
-    const a = p(-1), b = p(1);
-    this.loop(a, light); this.loop(b, light);
-    for (let i = 0; i < 4; i++) this.line(a[i], b[i], light);
-  }
-  // I section from a to b; "up" points across the flanges
-  beam(a, b, up, h, w, light) {
-    const d = norm(sub(b, a)), side = norm(cross(d, up)), y = cross(side, d);
-    const f = h * 0.1, t = w * 0.05, H = h / 2, W = w / 2;
-    const s = [[-W, H], [W, H], [W, H - f], [t, H - f], [t, f - H], [W, f - H], [W, -H], [-W, -H], [-W, f - H], [-t, f - H], [-t, H - f], [-W, H - f]];
-    const at = (o) => s.map(([x, v]) => add(add(o, side, x), y, v));
-    const p = at(a), q = at(b);
-    this.loop(p, light); this.loop(q, light);
-    for (const i of [0, 1, 3, 4, 6, 7, 9, 10]) this.line(p[i], q[i], light * (i === 3 || i === 4 || i > 8 ? 0.55 : 1));
-  }
-  label(p, text, light = 1, tone = 'white') { if (light > 0.02) this.labels.push({ p, text, light, tone }); }
-}
-function basis(d) {
-  d = norm(d);
-  const u = norm(cross(d, Math.abs(d[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0]));
-  return [u, cross(d, u)];
-}
+const HALF_TURN = spin(Y, Math.PI), ONE = [1, 1, 1];
 
 /* ---------- 01 a hall that keeps growing: members fly in, lock, and travel away ---------- */
+const HALL = { half: 2.6, base: -1.7, slope: 0.38, top: 1.9, deep: 0.3, out: 2.75, face: 2.45, plate: 0.03, step: 1.75 };
+const roof = (x) => HALL.top - HALL.slope * x;                 // upper side of the rafter, x from the ridge
+{
+  const { base, deep, out, face, plate, slope } = HALL, a = 0.025, b = face - plate, low = roof(b) - deep;
+  addShape('column', cutBeam([out, base], [out, roof(out)], [face, roof(face)], [face, base], 0.03, 0.26), true);
+  addShape('rafter', cutBeam([a, roof(a) - deep], [b, low], [b, roof(b)], [a, roof(a)], 0.028, 0.22), true);
+  addShape('haunch', flat([[b - 0.72, low + slope * 0.72], [b, low - 0.25], [b, low]], 0.024), true);
+  addShape('rib', flat([[0, 0], [0.13, 0], [0.03, 0.24], [0, 0.24]], 0.02), true);
+}
 function structures(pen, t) {
-  const COUNT = 7, STEP = 1.75, SPEED = 0.28, half = 2.6, eave = 0.75, ridge = 1.75, base = -1.7;
-  const run = t * SPEED;
+  const { half, base, deep, out, face, plate, slope, step } = HALL, COUNT = 8, SPEED = 0.28, run = t * SPEED, tilt = Math.atan(slope), down = [Math.cos(tilt), -Math.sin(tilt), 0], up = [Math.sin(tilt), Math.cos(tilt), 0];
+  const b = face - plate, low = roof(b) - deep, on = (x, h) => add([x, roof(x), 0], up, h);                       // h above the rafter
   for (let k = 0; k < COUNT; k++) {
-    const s = mod(k + run, COUNT);                             // age of the frame, in bays
-    const z = 4.6 - s * STEP, out = 1 - smooth(COUNT - 1.4, COUNT - 0.1, s);
+    const s = mod(k + run, COUNT), z = 4.6 - s * step, fade = 1 - smooth(COUNT - 1.5, COUNT - 0.15, s);          // s: age of the frame, in bays
     const no = Math.floor((k + run) / COUNT) * COUNT + COUNT - k;
-    for (const m of [-1, 1]) {
-      const c = 1 - smooth(m < 0 ? 0 : 0.18, m < 0 ? 0.95 : 1.13, s), r = 1 - smooth(m < 0 ? 0.75 : 0.95, m < 0 ? 1.7 : 1.9, s);
-      const o = [m * c * 2.2, -c * 0.3, c * 1.6], lc = (1 - c) * out;
-      pen.beam(add([m * half, base, z], o), add([m * half, eave, z], o), [1, 0, 0], 0.3, 0.26, lc);
-      pen.box(add([m * half, base - 0.03, z], o), 0.5, 0.05, 0.42, lc * 0.7);
-      const q = [m * r * 0.5, r * 2.2, r * 0.7], lr = (1 - r) * out;
-      pen.beam(add([m * (half - 0.1), eave - 0.02, z], q), add([m * 0.02, ridge, z], q), [0, 1, 0], 0.28, 0.24, lr);
-    }
-    // purlins, wall rails and bracing run back to the younger frame
-    const young = s - 1;
-    for (let i = 0; i < 8; i++) {
-      const g = smooth(1.55 + i * 0.07, 2.15 + i * 0.07, s), m = i % 2 ? 1 : -1, j = i >> 1;
-      const u = j / 2.6, x = j < 3 ? m * mix(half, 0.12, u) : m * (half + 0.17), y = j < 3 ? mix(eave, ridge, u) + 0.18 : -0.45;
-      const e = z + STEP * g;
-      pen.line([x, y, z], [x, y, e], g * out * 0.8);
-      pen.line([x, y + 0.11, z], [x, y + 0.11, e], g * out * 0.5);
-    }
-    const g = smooth(2.1, 2.9, s) * out;
-    for (const m of [-1, 1]) {
-      const x = m * (half + 0.02), a = [x, base + 0.1, z], b = [x, eave - 0.1, z + STEP], c = [x, eave - 0.1, z], d = [x, base + 0.1, z + STEP];
-      const on = k % 3 === 1 ? 0.75 : 0;
-      pen.line(a, mix3(a, b, g), g * on); pen.line(c, mix3(c, d, g), g * on);
-    }
-    pen.label([half + 0.25, eave + 0.25, z], `Frame ${String(mod(no, 1000)).padStart(3, '0')}`, smooth(1.7, 2.1, s) * (1 - smooth(3.0, 3.5, s)), 'warm');
-    pen.label([-half, base - 0.25, z], 'Base plate', smooth(0.8, 1.1, young + 1) * (1 - smooth(1.8, 2.2, s)));
+    for (const m of [-1, 1]) pen.group([0, 0, z], m < 0 ? HALF_TURN : NONE, 1, fade, () => {
+      const c = 1 - smooth(m < 0 ? 0.1 : 0.28, m < 0 ? 0.95 : 1.13, s), r = 1 - smooth(m < 0 ? 0.85 : 1.05, m < 0 ? 1.7 : 1.9, s), way = -m;      // the frame of the left side is turned round
+      const ground = smooth(0, 0.35, s); pen.box([half + 0.12, base - 0.12, 0], [1.75, 0.14, step - 0.02], STONE, ground);
+      for (const a of [-1, 1]) for (const d of [-1, 1]) pen.tube([half + a * 0.24, base - 0.05, d * 0.2], [half + a * 0.24, base + 0.05, d * 0.2], 0.035, PALE, ground);   // anchors wait in the ground
+      pen.group([c * 2.0, c * 0.5, -way * c * 1.4], NONE, 1, 1 - c, () => {
+        pen.put('column', [0, 0, 0], NONE, ONE, STEEL); pen.box([half, base - 0.025, 0], [0.64, 0.05, 0.54], PLATE);
+        for (const a of [-1, 1]) pen.put('rib', [half + a * 0.15, base, 0], a > 0 ? NONE : HALF_TURN, ONE, PLATE);
+        pen.put('box', add([half, roof(half), 0], up, 0.013), along(down), [0.345, 0.026, 0.3], PLATE);
+        for (const d of [-1, 1]) for (const y of [low - 0.24, low]) pen.box([half, y, d * 0.072], [0.24, 0.024, 0.115], PLATE);      // stiffeners behind the knee
+      });
+      for (const a of [-1, 1]) for (const d of [-1, 1]) pen.bolt([half + a * 0.24, base, d * 0.2], Y, 0.075, smooth(1.0 + (a + d) * 0.05, 1.4 + (a + d) * 0.05, s));
+      pen.group([-r * 0.4, r * 2.0, -way * r * 0.7], NONE, 1, 1 - r, () => {
+        pen.put('rafter', [0, 0, 0], NONE, ONE, STEEL); pen.put('haunch', [0, 0, 0], NONE, ONE, STEEL);
+        pen.bar([b, low - 0.2385, 0], [b - 0.72, low + slope * 0.72 - 0.0115, 0], 0.024, 0.2, STEEL, 1);
+        pen.box([b + plate / 2, roof(b) - (deep + 0.3) / 2 - 0.004, 0], [plate, deep + 0.3, 0.26], PLATE); pen.box([0.0125, roof(0) - deep / 2 - 0.02, 0], [0.025, deep + 0.06, 0.26], PLATE);
+      });
+      [0.075, 0.2, 0.37, 0.49].forEach((d, i) => { for (const w of [-1, 1]) pen.bolt([b, roof(b) - d, w * 0.075], [-1, 0, 0], 0.052, smooth(1.9 + i * 0.05, 2.25 + i * 0.05, s)); });
+      [0.08, 0.17, 0.26].forEach((d, i) => { for (const w of [-1, 1]) pen.bolt([0.025, roof(0) - d, w * 0.07], X, 0.05, smooth(2.0 + i * 0.05, 2.35 + i * 0.05, s)); });
+      // purlins, wall rails and bracing run to the younger frame once it stands
+      const reach = (g) => [0, way * -step * g];
+      [0.17, 0.93, 1.69, 2.44].forEach((x, i) => {
+        const g = smooth(2.95 + i * 0.09, 3.5 + i * 0.09, s), p = on(x, 0.065); if (g < 0.01) return;
+        pen.put('box', [p[0], p[1], -way * step * g / 2], along(down), [0.065, 0.13, step * g], PALE, g); pen.put('box', add(on(x, 0.055), down, 0.041), along(down), [0.016, 0.11, 0.14], PLATE, g);
+        for (const w of [-1, 1]) pen.bolt(add(add(on(x, 0.06), down, 0.049), Z, w * 0.04), down, 0.036, g);
+      });
+      [-1.05, -0.35, 0.35].forEach((y, i) => {
+        const g = smooth(2.1 + i * 0.1, 2.7 + i * 0.1, s); if (g < 0.01) return;
+        pen.box([out + 0.04, y, -way * step * g / 2], [0.08, 0.12, step * g], PALE, g); pen.box([out + 0.01, y - 0.07, 0], [0.08, 0.02, 0.2], PLATE, g); for (const w of [-1, 1]) pen.bolt([out + 0.08, y, w * 0.05], X, 0.038, g);
+      });
+      { const g = smooth(1.95, 2.6, s), y = 0.52, l = step - 0.03; if (g > 0.01) pen.box([half, y, -way * (0.015 + l * g / 2)], [0.11, 0.13, l * g], STEEL, g); }     // strut between the column webs
+      if (k % 4 === 1) for (const d of [-1, 1]) {
+        const g = smooth(2.5, 3.2, s), a = [half + d * 0.03, d > 0 ? base + 0.3 : 0.36, -way * 0.14], e = [half + d * 0.03, d > 0 ? 0.36 : base + 0.3, -way * (step - 0.14)]; if (g < 0.01) continue;
+        const end = mix3(a, e, g), dir = norm(sub(e, a)); pen.tube(a, end, 0.045, PALE, g); if (g > 0.6) pen.tube(mix3(a, e, 0.56), mix3(a, e, 0.66), 0.075, PLATE, smooth(0.6, 1, g));
+        for (const [q, h, w] of [[a, g, 1], [e, smooth(0.9, 1, g), -1]]) { pen.put('box', [half + d * 0.0, q[1], q[2]], NONE, [0.022, 0.24, 0.24], PLATE, h); for (const i of [0.0, 0.07]) pen.bolt(add([half + d * 0.052, q[1], q[2]], dir, w * i), [d, 0, 0], 0.035, h); }
+      }
+      for (const h of [0, 1]) {                                   // profiled sheets, two to a bay
+        const g = smooth(4.05 + h * 0.3, 4.7 + h * 0.3, s), a = on(0.05, 0.133), e = on(out + 0.22, 0.133), l = len(sub(e, a)), mid = add(mix3(a, e, 0.5), up, (1 - g) * 0.8);
+        pen.put('sheet', add(mid, Z, -way * step * (0.25 + h * 0.5)), along(down), [l, 1, step / 2], BLUE, g);
+        const v = smooth(4.75 + h * 0.25, 5.35 + h * 0.25, s), y0 = base - 0.03, y1 = roof(out) - 0.03;
+        pen.put('sheet', [out + 0.082 + (1 - v) * 0.7, (y0 + y1) / 2, -way * step * (0.25 + h * 0.5)], along([0, -1, 0], X), [y1 - y0, 1, step / 2], PALE, v);
+      }
+      { const g = smooth(4.7, 5.2, s); pen.put('box', add(on(0.075, 0.182), Z, -way * step / 2), along(down), [0.3, 0.014, step], PALE, g); }
+      // a fitter at every second frame tightens the anchors, another one watches the rafter land
+      if (m > 0 && k % 2 === 0) person(pen, { p: [out + 0.42, base - 0.05, 0.05], yaw: -Math.PI / 2, s: 0.5, light: smooth(0.5, 0.9, s), skin: k, jacket: k % 4 ? BLUE : DEEP, hat: k % 4 ? PALE : BLUE, hands: [[-0.12, 1.2, 0.42], [0.1, 1.16 + Math.sin(t * 5 + k) * 0.03, 0.42]], hold: [(p) => pen.tube(add(p, [-0.02, 0, 0.02]), add(p, [0.3, 0.02, 0.1]), 0.035, PALE)] });
+      if (m < 0 && k % 2 === 1) person(pen, { p: [half - 0.62, base - 0.05, 0.25], yaw: 2.4, s: 0.5, light: smooth(0.5, 0.9, s), skin: k + 1, jacket: BLUE, hat: PALE, look: 0.3, hands: [[-0.3, 1.62 + Math.sin(t * 2 + k) * 0.05, 0.22], null] });
+    });
+    pen.group([0, 0, z], NONE, 1, fade, () => {
+      pen.label([out + 0.3, roof(out) + 0.2, 0], `Frame ${String(mod(no, 1000)).padStart(3, '0')}`, smooth(1.9, 2.2, s) * (1 - smooth(3.0, 3.5, s)), 'warm');
+      pen.label([-half - 0.5, base - 0.32, 0.2], 'Base plate', smooth(0.95, 1.2, s) * (1 - smooth(1.8, 2.2, s)));
+    });
   }
-  for (const m of [-1, 1]) pen.line([m * half, base - 0.06, 5.6], [m * half, base - 0.06, -7.5], 0.22);
 }
 
 /* ---------- 02 a beam slides under the torch, the seam grows behind it ---------- */
 function welding(pen, t) {
-  const SPEED = 0.42, X = 0.7, H = 0.95, W = 0.85, F = 0.12, T = 0.05, PARTS = 8, L = 4.6;
-  const run = t * SPEED, joint = [X, -H + F, T];
-  const edge = (x) => smooth(L, L - 1.6, Math.abs(x));
-  const prof = [[H, W], [H, -W], [H - F, W], [H - F, -W], [H - F, T], [H - F, -T], [-H, W], [-H, -W], [-H + F, W], [-H + F, -W], [-H + F, -T]];
-  prof.forEach(([y, z], j) => {
-    for (let i = 0; i < PARTS; i++) {
-      const a = mix(-L, L, i / PARTS), b = mix(-L, L, (i + 1) / PARTS);
-      pen.line([a, y, z], [b, y, z], edge((a + b) / 2) * (j === 4 || j === 5 || j === 10 ? 0.45 : 0.9));
-    }
-  });
-  // stiffeners behind the web and bolt holes in the flange show the travel
+  const SPEED = 0.42, P = 0.7, H = 0.95, W = 0.85, F = 0.12, T = 0.05, L = 4.6, run = t * SPEED, joint = [P, -H + F, T];
+  for (const m of [-1, 1]) pen.box([0, m * (H - F / 2), 0], [L * 2, F, W * 2], STEEL);
+  pen.box([0, 0, 0], [L * 2, 2 * (H - F), 2 * T], STEEL);
+  pen.box([0, H - F - 0.03, T + 0.03], [L * 2, 0.045, 0.045], PALE, 1, spin(X, Math.PI / 4));                   // the upper seam is done already
+  // stiffeners behind the web, bolt holes in the flange and tack welds show the travel
   for (let k = 0; k < 6; k++) {
-    const x = L - mod(k * 1.533 + run, 9.2), e = edge(x) * 0.6, y = H - F, c = 0.16;
-    for (const d of [-0.04, 0.04]) pen.loop([[x + d, y, -T - c], [x + d, y, -W + 0.06], [x + d, -y, -W + 0.06], [x + d, -y, -T - c], [x + d, -y + c, -T], [x + d, y - c, -T]], e);
-    for (const z of [0.55, -0.55]) pen.ring([x + 0.76, H, z], [1, 0, 0], [0, 0, 1], 0.09, 0.09, 10, edge(x + 0.76) * 0.7);
+    const x = L - mod(k * 1.533 + run, 9.2);
+    pen.box([x, 0, -(T + W - 0.05) / 2], [0.08, 2 * (H - F), W - 0.05 - T], STEEL);
+    for (const z of [0.55, -0.55]) for (const d of [0.6, 0.93]) { pen.tube([x + d, H - 0.002, z], [x + d, H + 0.004, z], 0.2, PALE); pen.tube([x + d, H, z], [x + d, H + 0.007, z], 0.16, [0.03, 0.04, 0.05]); }
   }
-  // seam: scales behind the arc, a bare joint line in front of it
-  const GAP = 0.062, SCALES = 80, shift = mod(run, GAP);
+  for (let k = 0; k < 14; k++) { const x = P + 4.2 - mod(k * 0.7 + run, 9.8); if (x > P + 0.1) for (const d of [-0.05, 0, 0.05]) pen.put('ball', [x + d, -H + F + 0.02, T + 0.02], NONE, [0.09, 0.09, 0.09], PALE); }
+  // seam: scales behind the arc
+  const GAP = 0.052, SCALES = 84, shift = mod(run, GAP), lean = spin(X, Math.PI / 4);
   for (let k = 0; k < SCALES; k++) {
-    const x = X - shift - k * GAP, e = edge(x) * mix(1, 0.75, k / SCALES), r = 0.15, hot = 1 - clamp((X - x) / 1.1);
-    const arc = [];
-    for (let i = 0; i <= 3; i++) { const a = i / 3; arc.push([x + Math.sin(a * Math.PI) * -0.05, -H + F + r * (1 - a), T + r * a]); }
-    pen.path(arc, e, hot);
+    const x = P - shift - k * GAP, hot = 1 - clamp((P - x) / 1.15);
+    pen.put('ball', [x, -H + F + 0.028, T + 0.028], lean, [0.105, 0.19, 0.11], PALE, smooth(-0.02, 0.05, P - x + 0.03), hot * hot);
   }
-  pen.line([X, -H + F, T], [L, -H + F, T], 0.5);
-  // torch
-  const weave = Math.sin(t * 7) * 0.025, dir = norm([0.72, 0.85, 0.5]), tip = add(add(joint, dir, 0.2), [0, weave, -weave]);
-  const at = (d) => add(tip, dir, d);
-  pen.line(joint, at(0.06), 1, 0.6);
-  pen.tube(at(0.05), at(0.42), 0.075, 0.11, 10, 1);
-  pen.tube(at(0.42), at(0.5), 0.13, 0.13, 10, 0.8);
-  const neck = [at(0.5), at(0.78), add(at(0.95), [0.1, -0.02, 0.04]), add(at(1.05), [0.32, -0.02, 0.1])];
-  for (let i = 0; i < 3; i++) pen.tube(neck[i], neck[i + 1], 0.06, 0.06, 6, 0.8);
-  const grip = add(neck[3], [0.75, 0.12, 0.22]);
-  pen.tube(neck[3], grip, 0.11, 0.09, 8, 1);
-  for (const s of [-1, 1]) {
-    const hose = [];
-    for (let i = 0; i <= 14; i++) { const u = i / 14; hose.push(add(grip, [u * 2.4, u * u * 2.6 + Math.sin(u * 5 + t * 0.8) * 0.06, 0.4 * u + s * 0.05])); }
-    pen.path(hose, 0.7);
+  // rollers carry the beam and turn with it, their stands are anchored to the floor
+  pen.box([0, -H - 1.46, 0], [L * 2, 0.1, 3.4], STONE);
+  for (const x of [-2.5, 0.05, 2.6]) {
+    const y = -H - 0.17, a = -run / 0.17;
+    pen.tube([x, y, -1.02], [x, y, 1.02], 0.34, PLATE); for (const m of [-1, 1]) {
+      pen.tube([x, y, m * 1.02], [x, y, m * 1.2], 0.12, PALE); for (let i = 0; i < 5; i++) { const u = a + i / 5 * TAU; pen.bolt([x + Math.cos(u) * 0.105, y + Math.sin(u) * 0.105, m * 1.02], [0, 0, m], 0.05); }
+      pen.box([x, y - 0.03, m * 1.16], [0.3, 0.34, 0.1], DEEP); pen.box([x, y - 0.72, m * 1.16], [0.16, 1.04, 0.1], DEEP); for (const d of [-0.1, 0.1]) pen.bolt([x + d, y - 0.13, m * 1.21], [0, 0, m], 0.045);
+    }
+    pen.box([x, y - 0.6, 0], [0.12, 0.16, 2.22], DEEP);
+    for (const m of [-1, 1]) { pen.box([x, y - 1.225, m * 1.16], [0.44, 0.03, 0.36], PLATE); for (const a of [-1, 1]) for (const d of [-1, 1]) pen.bolt([x + a * 0.16, y - 1.21, m * 1.16 + d * 0.12], Y, 0.05); }
   }
-  // arc light
-  const flick = 0.65 + 0.35 * hash(Math.floor(t * 24));
-  for (let i = 0; i < 14; i++) {
-    const a = i / 14 * TAU + Math.floor(t * 12) * 0.7, r = (0.16 + 0.34 * hash(i + Math.floor(t * 20) * 3)) * flick;
-    const d = [Math.cos(a), Math.sin(a) * 0.72, Math.sin(a) * 0.4];
-    pen.line(add(joint, d, 0.07), add(joint, d, 0.07 + r), 0.9 * flick, 1);
-  }
-  // sparks: short pieces of ballistic arcs
+  // torch: nozzle, swan neck, grip with its trigger, cable
+  const weave = Math.sin(t * 7) * 0.025, dir = norm([0.72, 0.85, 0.5]), tip = add(add(joint, dir, 0.2), [0, weave, -weave]), at = (d) => add(tip, dir, d);
+  pen.tube(joint, at(0.08), 0.022, PALE, 1, 1); pen.tube(at(0.06), at(0.44), 0.235, COPPER, 1, 0, 'cone'); pen.tube(at(0.0), at(0.1), 0.06, COPPER); pen.tube(at(0.43), at(0.47), 0.26, INK); pen.tube(at(0.46), at(0.6), 0.2, PLATE);
+  const n0 = at(0.58), n1 = at(1.0), n3 = add(at(1.05), [0.36, -0.02, 0.1]), grip = add(n3, [0.8, 0.12, 0.22]), axis = norm(sub(grip, n3)), neck = [];
+  for (let i = 0; i <= 12; i++) { const u = i / 12; neck.push(mix3(mix3(n0, n1, u), mix3(n1, n3, u), u)); }
+  pen.hose(neck, 0.12, COPPER); pen.tube(add(n3, axis, -0.06), add(n3, axis, 0.05), 0.2, PLATE); pen.tube(add(n3, axis, 0.04), grip, 0.22, INK); pen.tube(add(grip, axis, -0.02), add(grip, axis, 0.1), 0.17, PLATE);
+  for (let i = 0; i < 3; i++) pen.tube(add(n3, axis, 0.1 + i * 0.05), add(n3, axis, 0.125 + i * 0.05), 0.245, PLATE);
+  const under = norm(sub([0, -1, 0], axis.map((v) => -v * axis[1]))), on = (u, d) => add(add(n3, axis, u), under, d);                                  // trigger in its guard, end cap of the grip
+  pen.hose([on(0.27, 0.09), on(0.29, 0.2), on(0.36, 0.23), on(0.45, 0.2), on(0.48, 0.09)], 0.028, PLATE); pen.bar(on(0.33, 0.1), on(0.38, 0.17), 0.05, 0.05, COPPER);
+  const cable = []; for (let i = 0; i <= 20; i++) { const u = i / 20; cable.push(add(add(grip, axis, 0.06 + u * 0.5), [u * 2.1, u * u * 2.6 + Math.sin(u * 5 + t * 0.8) * 0.06 * u, u * 0.3])); }
+  pen.hose(cable, 0.13, INK);
+  // arc light, sparks in ballistic arcs, smoke
+  const flick = 0.65 + 0.35 * hash(Math.floor(t * 24)); pen.arc = flick; pen.glows.push({ p: joint, r: 0.95 * flick, k: 0.9 });
   for (let i = 0; i < 90; i++) {
-    const life = 0.55 + hash(i) * 0.6, turn = t / life + hash(i + 50), age = (turn % 1) * life, id = i + Math.floor(turn) * 97;
-    const a = hash(id) * TAU, v = 0.7 + hash(id + 1) * 1.9;
-    const pos = (q) => [joint[0] + Math.cos(a) * v * q, Math.max(-H + F, joint[1] + (0.8 + hash(id + 2) * 2.1) * q - 3.2 * q * q), joint[2] + (0.25 + Math.abs(Math.sin(a))) * v * q];
-    pen.line(pos(age), pos(Math.max(0, age - 0.045)), 1 - age / life, 1);
+    const life = 0.55 + hash(i) * 0.6, turn = t / life + hash(i + 50), age = (turn % 1) * life, id = i + Math.floor(turn) * 97, a = hash(id) * TAU, v = 0.7 + hash(id + 1) * 1.9;
+    const pos = (q) => [joint[0] + Math.cos(a) * v * q, Math.max(-H + F + 0.01, joint[1] + (0.8 + hash(id + 2) * 2.1) * q - 3.2 * q * q), joint[2] + (0.25 + Math.abs(Math.sin(a))) * v * q];
+    pen.sparks.push([pos(age), pos(Math.max(0, age - 0.05)), 1 - age / life]);
   }
-  // smoke
-  for (let j = 0; j < 4; j++) {
-    const p = [];
-    for (let i = 0; i <= 14; i++) { const u = i / 14; p.push([joint[0] - u * 0.5 + Math.sin(u * 7 - t * 1.6 + j * 1.7) * 0.2 * u, joint[1] + 0.3 + u * 2.6, joint[2] + 0.1 + Math.cos(u * 5 - t * 1.2 + j * 2.1) * 0.22 * u]); }
-    for (let i = 1; i < p.length; i++) pen.line(p[i - 1], p[i], 0.3 * Math.sin(i / 15 * Math.PI));
-  }
-  pen.label(add(grip, [0.1, 0.28, 0]), 'MAG 135', 1, 'warm');
-  pen.label([-0.75, -H - 0.3, W], 'Weld seam', 1);
+  for (let i = 0; i < 22; i++) { const u = mod(i / 22 + t * 0.16, 1); pen.puffs.push({ p: [P - u * 0.55 + Math.sin(u * 7 - t * 0.7 + i) * 0.16 * u, joint[1] + 0.25 + u * 2.5, T + 0.12 + Math.cos(u * 5 + i * 2.1) * 0.16 * u], r: 0.09 + u * 0.42, k: 0.13 * Math.sin(Math.min(1, u * 1.06) * Math.PI) }); }
+  pen.label(add(grip, [0.05, 0.42, 0]), 'MAG 135', 1, 'warm');
+  pen.label([-0.95, -H - 0.36, W + 0.25], 'Weld seam', 1);
 }
 
-/* ---------- 03 people walk through the gate and come out as a crew ---------- */
-function knee(a, b, l1, l2, bend) {                            // two bones between two points
-  const d = sub(b, a), dist = Math.min(len(d), l1 + l2 - 1e-3), u = norm(d);
-  const x = (l1 * l1 - l2 * l2 + dist * dist) / (2 * dist), y = Math.sqrt(Math.max(0, l1 * l1 - x * x));
-  const n = norm(sub(bend, u.map((v) => v * (u[0] * bend[0] + u[1] * bend[1] + u[2] * bend[2]))));
-  return [add(add(a, u, x), n, y), add(a, u, dist)];
-}
-function person(pen, x, phase, light, ready) {                 // walks towards +x, feet at y = 0, 1.75 tall
-  const X = [1, 0, 0], Y = [0, 1, 0], Z = [0, 0, 1];
-  const bob = Math.cos(phase * 2 * TAU) * 0.018, hip = 0.9 + bob;
-  const swing = Math.sin(phase * TAU);
-  for (const m of [-1, 1]) {
-    const f = mod(phase + (m > 0 ? 0.5 : 0), 1);
-    // a foot stands for the first half of its cycle and swings forward for the second
-    const fx = f < 0.5 ? mix(0.36, -0.36, f * 2) : mix(-0.36, 0.36, smooth(0.5, 1, f)), fy = 0.09 + (f < 0.5 ? 0 : Math.sin((f - 0.5) * TAU) * 0.13);
-    const h = [x, hip, m * 0.1], [k, a] = knee(h, [x + fx, fy, m * 0.1], 0.43, 0.43, X);
-    pen.tube(h, k, 0.095, 0.065, 6, light);
-    pen.tube(k, a, 0.062, 0.045, 6, light);
-    const toe = f < 0.5 ? 0 : -Math.sin((f - 0.5) * TAU) * 0.05;
-    pen.loop([add(a, [-0.07, -0.07, 0]), add(a, [0.2, -0.07 + toe, 0]), add(a, [0.19, -0.02 + toe, 0]), add(a, [0.04, 0.05, 0])], light);
-    const sh = [x + 0.01, 1.42 + bob, m * 0.21], arm = swing * m * 0.24;
-    const [e, w] = knee(sh, [x + 0.06 + arm, 0.95 + bob + Math.abs(arm) * 0.25, m * 0.25], 0.28, 0.26, [-1, -0.2, 0]);
-    pen.tube(sh, e, 0.055, 0.045, 6, light);
-    pen.tube(e, w, 0.043, 0.034, 6, light);
-  }
-  const body = [[0.9, 0.1, 0.16], [1.1, 0.1, 0.15], [1.32, 0.13, 0.19], [1.47, 0.08, 0.17], [1.52, 0.05, 0.06]];
-  let prev = null;
-  for (const [y, rx, rz] of body) {
-    const p = pen.ring([x, y + bob, 0], X, Z, rx, rz, 10, light);
-    if (prev) for (let i = 0; i < 10; i += 2) pen.line(prev[i], p[i], light * 0.8);
-    prev = p;
-  }
-  const head = [x + 0.03, 1.65 + bob, 0];
-  pen.ring(head, X, Y, 0.1, 0.125, 12, light); pen.ring(head, Z, Y, 0.082, 0.125, 12, light); pen.ring(head, X, Z, 0.1, 0.082, 12, light);
-  // hard hat drops on
-  const top = add(head, [0, 0.03 + (1 - ready) * 0.5, 0]), hat = light * ready;
-  pen.ring(add(top, [0.02, 0, 0]), X, Z, 0.155, 0.12, 14, hat);
-  for (const v of [X, Z]) {
-    const p = [];
-    for (let i = 0; i <= 8; i++) { const a = i / 8 * Math.PI; p.push(add(add(top, v, Math.cos(a) * 0.115), Y, Math.sin(a) * 0.125)); }
-    pen.path(p, hat);
-  }
-}
+/* ---------- 03 a conveyor carries people through the gate, they come out as a crew ---------- */
 const TRADES = ['Welder', 'Fitter', 'Locksmith', 'Painter', 'CNC operator'];
+const PLAIN = [[0.42, 0.40, 0.38], [0.34, 0.38, 0.36], [0.46, 0.43, 0.40], [0.36, 0.36, 0.42], [0.44, 0.40, 0.42]], WORK = [DEEP, BLUE, [0.13, 0.32, 0.62], [0.74, 0.79, 0.84], BLUE], HATS = [[0.92, 0.70, 0.30], PALE, BLUE, PALE, PALE];
+const TOOLS = [                                                // what the left or right hand carries after the gate
+  (pen, k) => [(p) => pen.group(p, NONE, 1, k, () => { pen.put('ball', [0, -0.13, 0], NONE, [0.2, 0.28, 0.12], INK); pen.box([0, -0.11, 0.055], [0.12, 0.07, 0.02], GLASS); pen.tube([-0.07, 0.0, 0], [0.07, 0.0, 0], 0.022, PALE); }), null],
+  (pen, k) => [(p) => pen.group(p, NONE, 1, k, () => { pen.box([0, -0.2, 0], [0.15, 0.2, 0.38], BLUE); pen.box([0, -0.13, 0], [0.156, 0.016, 0.386], INK); for (const z of [-0.09, 0.09]) { pen.box([0, -0.052, z], [0.02, 0.112, 0.02], INK); pen.box([0.08, -0.13, z], [0.012, 0.05, 0.035], PALE); } pen.tube([0, 0, -0.1], [0, 0, 0.1], 0.024, INK); }), null],
+  (pen, k) => [(p) => pen.group(p, NONE, 1, k, () => { pen.box([0, -0.02, 0.08], [0.018, 0.035, 0.34], PALE); for (const y of [-0.036, 0.036]) pen.box([0, -0.02 + y, 0.275], [0.02, 0.028, 0.075], PALE); pen.box([0, -0.02, 0.232], [0.02, 0.09, 0.03], PALE); }), null],
+  (pen, k) => [(p) => pen.group(p, NONE, 1, k, () => { pen.tube([0, -0.34, 0], [0, -0.12, 0], 0.2, PALE); pen.tube([0, -0.122, 0], [0, -0.112, 0], 0.215, PLATE); for (const x of [-1, 1]) pen.bar([x * 0.1, -0.13, 0], [0, -0.005, 0], 0.012, 0.012, PLATE); pen.tube([0, -0.27, 0], [0, -0.19, 0], 0.204, BLUE); }), null],
+  (pen, k) => [(p) => pen.group(p, spin(X, -0.5), 1, k, () => { pen.box([-0.02, -0.02, 0.1], [0.02, 0.18, 0.26], INK); pen.box([-0.032, -0.02, 0.1], [0.006, 0.15, 0.23], GLASS); }), null],
+];
+// where the wrists are once a person has the tool: [right, left]; null hangs down
+const POSES = [[[-0.27, 0.93, 0.1], null], [null, [0.2, 0.98, 0.06]], [[-0.24, 1.08, 0.24], null], [null, null], [[-0.1, 1.12, 0.3], [0.13, 1.09, 0.29]]];
+const REST = [[-0.262, 0.9, 0.05], [0.262, 0.9, 0.05]];
 function outsourcing(pen, t) {
-  const COUNT = 5, GAP = 1.55, SPAN = COUNT * GAP, STRIDE_LEN = 1.44, SPEED = 0.62, floor = -0.95, gate = -0.35;
-  const from = pen.n;
-  for (let k = 0; k < COUNT; k++) {
-    const way = k * GAP + t * SPEED, x = mod(way, SPAN) - SPAN / 2;
-    const light = smooth(-SPAN / 2, -SPAN / 2 + 0.9, x) * (1 - smooth(SPAN / 2 - 0.9, SPAN / 2, x));
-    const ready = smooth(gate - 0.1, gate + 0.55, x);
-    person(pen, x, way / STRIDE_LEN + k * 0.37, light * mix(0.62, 1, ready), ready);
-    // corner marks close around a person who has passed the gate
-    const o = 1 + (1 - ready) * 0.5, w = 0.42 * o, y0 = 0.95 - 1.02 * o, y1 = 0.95 + 1.02 * o, c = 0.13, on = light * ready;
-    for (const [sx, y, sy] of [[-1, y0, 1], [1, y0, 1], [-1, y1, -1], [1, y1, -1]]) {
-      const p = [x + sx * w, y, 0.3];
-      pen.line(p, add(p, [-sx * c, 0, 0]), on); pen.line(p, add(p, [0, sy * c, 0]), on);
+  const COUNT = 5, GAP = 1.55, SPAN = COUNT * GAP, SPEED = 0.42, gate = -0.35, FLOOR = -0.46;
+  pen.group([0, -0.95, 0], NONE, 1, 1, () => {
+    for (let k = 0; k < COUNT; k++) {
+      const way = k * GAP + t * SPEED, x = mod(way, SPAN) - SPAN / 2, light = smooth(-SPAN / 2, -SPAN / 2 + 0.6, x) * (1 - smooth(SPAN / 2 - 0.6, SPAN / 2, x)), ready = smooth(gate - 0.05, gate + 0.5, x), tool = smooth(gate + 0.15, gate + 0.6, x);
+      person(pen, { p: [x, 0, 0], yaw: Math.PI / 2 - 0.3 + Math.sin(t * 0.5 + k * 2) * 0.05, light, look: Math.sin(t * 0.45 + k * 1.7) * 0.32, hands: POSES[k].map((h, i) => add(mix3(REST[i], h || REST[i], tool), Z, Math.sin(t * 0.9 + k + i) * 0.008)), ready, jacket: mix3(PLAIN[k], WORK[k], ready), legs: mix3([0.20, 0.23, 0.30], INK, ready), hat: HATS[k], skin: [0, 2, 3, 1, 4][k], hold: TOOLS[k](pen, tool), grip: tool });
+      // corner marks close around a person who has passed the gate
+      const o = 1 + (1 - ready) * 0.5, w = 0.46 * o, y0 = 0.95 - 1.0 * o, y1 = 0.95 + 1.02 * o, c = 0.13, on = light * smooth(gate + 0.3, gate + 0.75, x);
+      for (const [sx, y, sy] of [[-1, y0 + 0.08, 1], [1, y0 + 0.08, 1], [-1, y1, -1], [1, y1, -1]]) { pen.box([x + sx * (w - c / 2), y, 0.36], [c, 0.012, 0.012], PALE, on, NONE, 0.12); pen.box([x + sx * w, y + sy * c / 2, 0.36], [0.012, c, 0.012], PALE, on, NONE, 0.12); }
+      pen.label([x - w, y1 + 0.13, 0.36], TRADES[k], on, 'warm');
     }
-    pen.label([x - w, floor + y1 + 0.13, 0.3], TRADES[k], on, 'warm');
-  }
-  for (let i = from; i < pen.n; i++) { pen.data[i * STRIDE + 1] += floor; pen.data[i * STRIDE + 4] += floor; }
-  // the gate and the light curtain in it
-  for (const d of [-0.12, 0.12]) for (const s of [0, 0.1]) {
-    const x = gate + d, z = 0.75 + s, y = floor + 2.3 + s;
-    pen.path([[x, floor, z], [x, y, z], [x, y, -z], [x, floor, -z]], 0.95);
-  }
-  for (const [y, z] of [[0, 0.85], [2.4, 0.85], [2.4, -0.85], [0, -0.85]]) pen.line([gate - 0.12, floor + y, z], [gate + 0.12, floor + y, z], 0.9);
-  for (let i = 0; i < 9; i++) {
-    const y = floor + 0.12 + mod(i * 0.24 + t * 0.35, 2.16);
-    pen.line([gate, y, 0.75], [gate, y, -0.75], 0.32);
-  }
-  // the path under their feet runs with them
-  for (const z of [-0.75, 0.75]) pen.line([-4.4, floor, z], [4.4, floor, z], 0.3);
-  for (let i = 0; i < 16; i++) {
-    const x = i * 0.55 - 4.1;
-    pen.line([x, floor, 0.75], [x, floor, 0.88], 0.4);
-  }
+    // the gate stands on the floor on both sides of the conveyor: posts on base plates, a header bolted to them, lamps on the inside
+    const top = 2.36, z = 0.9;
+    pen.box([0, FLOOR - 0.05, 0], [9.6, 0.1, 2.6], STONE);
+    for (const m of [-1, 1]) {
+      pen.box([gate, (FLOOR + top) / 2, m * z], [0.26, top - FLOOR - 0.048, 0.14], STEEL); pen.box([gate, FLOOR + 0.012, m * z], [0.5, 0.024, 0.36], PLATE); pen.box([gate, top - 0.012, m * z], [0.34, 0.024, 0.2], PLATE);
+      for (const a of [-1, 1]) for (const d of [-1, 1]) pen.bolt([gate + a * 0.19, FLOOR + 0.024, m * z + d * 0.12], Y, 0.05);
+      for (const a of [-1, 1]) { pen.bolt([gate + a * 0.148, top - 0.024, m * z], [0, -1, 0], 0.036); pen.box([gate + a * 0.131, 1.2, m * z], [0.006, 1.9, 0.05], INK); }
+      pen.box([gate, 1.19, m * (z - 0.078)], [0.03, 2.2, 0.016], PALE, 1, NONE, 0.9); for (const y of [0.4, 1.17, 1.94]) pen.box([gate, y, m * (z - 0.078)], [0.09, 0.05, 0.022], INK);
+    }
+    pen.box([gate, top + 0.09, 0], [0.26, 0.18, 2 * z + 0.14], STEEL); pen.box([gate, top - 0.008, 0], [0.03, 0.016, 2 * z - 0.2], PALE, 1, NONE, 0.9); for (const m of [-1, 1]) pen.box([gate + m * 0.132, top + 0.09, 0], [0.006, 0.09, 1.3], BLUE);
+    for (let i = 0; i < 9; i++) { const y = 0.1 + mod(i * 0.25 + t * 0.35, 2.22); pen.box([gate, y, 0], [0.006, 0.006, 2 * (z - 0.09)], PALE, 0.38 * smooth(0.08, 0.3, y) * (1 - smooth(2.1, 2.32, y)), NONE, 0.3); }
+    // the conveyor: slats run between two side channels at the speed of the people, rollers turn under them
+    const PITCH = 0.2, N = 48, half = 0.6, turn = spin(Z, -t * SPEED / 0.06);
+    for (let i = 0; i < N; i++) { const x = mod(i * PITCH + t * SPEED, N * PITCH) - N * PITCH / 2; pen.box([x, -0.02, 0], [PITCH - 0.012, 0.04, 2 * half - 0.02], i % 8 ? INK : PLATE); }
+    pen.box([0, -0.055, 0], [9.6, 0.02, 2 * half - 0.02], [0.05, 0.06, 0.08]);
+    for (const m of [-1, 1]) {
+      pen.box([0, -0.095, m * (half + 0.025)], [9.6, 0.21, 0.05], DEEP); pen.box([0, 0.016, m * (half + 0.03)], [9.6, 0.012, 0.075], PALE);
+      for (let i = 0; i < 24; i++) { const x = (i - 11.5) * 0.4; pen.tube([x, -0.1, m * (half + 0.05)], [x, -0.1, m * (half + 0.062)], 0.1, STEEL); pen.box([x, -0.1, m * (half + 0.066)], [0.07, 0.018, 0.008], INK, 1, turn); }
+      for (let i = 0; i < 7; i++) {                             // legs on feet, clear of the gate
+        const x = (i - 3) * 1.5 + 0.35, h = -0.2 - FLOOR; pen.box([x, FLOOR + h / 2, m * (half - 0.02)], [0.1, h, 0.08], DEEP); pen.box([x, FLOOR + 0.01, m * (half - 0.02)], [0.22, 0.02, 0.18], PLATE); for (const d of [-1, 1]) pen.bolt([x + d * 0.08, FLOOR + 0.02, m * (half - 0.02)], Y, 0.032);
+        if (m > 0) pen.box([x, FLOOR + 0.13, 0], [0.06, 0.06, 2 * half - 0.12], DEEP);
+      }
+    }
+  });
 }
 
 /* ---------- 04 a crane sets two beams, then takes them off again ---------- */
@@ -259,74 +191,93 @@ function hookAt(w) {
   while (i < LIFT.length - 2 && w > LIFT[i + 1][0]) i++;
   return mix3(LIFT[i][1], LIFT[i + 1][1], smooth(LIFT[i][0], LIFT[i + 1][0], w));
 }
+function crane(pen, place, tip) {                              // in metres, stands along x; the upper part turns after the load
+  const S = 0.42;
+  pen.group(add(place, [0.9 * S, 0, 0]), NONE, S, 1, () => {
+    const box = (x, y, z, w, h, d, c) => pen.box([x, y, z], [w, h, d], c);
+    box(0, 0.86, 0, 6, 0.34, 1.5, INK); box(0, 1.055, 0, 5.9, 0.05, 2.02, PLATE); for (const [a, l] of [[-1.7, 2.1], [1.45, 1.9]]) for (const m of [-1, 1]) box(a, 1.115, m * 0.92, l, 0.07, 0.4, INK);
+    for (const a of [-2.25, -1.1, 0.95, 2.05]) { for (const m of [-1, 1]) pen.put('wheel', [a, 0.5, m * 0.88], NONE, [0.5, 0.5, 0.34], STEEL); pen.tube([a, 0.5, -0.74], [a, 0.5, 0.74], 0.14, PLATE); }
+    box(2.5, 1.43, 0, 1.0, 0.7, 1.9, BLUE); box(2.45, 2.06, 0, 0.86, 0.56, 1.8, BLUE); box(2.885, 2.06, 0, 0.02, 0.42, 1.56, GLASS); for (const m of [-1, 1]) box(2.5, 2.06, m * 0.905, 0.56, 0.4, 0.02, GLASS);
+    box(3.02, 1.05, 0, 0.1, 0.26, 1.96, INK); for (const m of [-1, 1]) { box(3.01, 1.38, m * 0.72, 0.04, 0.16, 0.26, PALE); box(2.98, 1.95, m * 1.05, 0.05, 0.34, 0.14, INK); box(2.94, 1.95, m * 0.97, 0.03, 0.03, 0.1, INK); } for (let k = 0; k < 3; k++) box(3.01, 1.3 + k * 0.1, 0, 0.03, 0.04, 0.9, INK);
+    for (const a of [-2.85, 0.1]) for (const m of [-1, 1]) { box(a, 0.74, m * 1.05, 0.26, 0.24, 1.1, BLUE); box(a, 0.74, m * 1.88, 0.19, 0.17, 0.8, STEEL); pen.tube([a, 0.12, m * 2.35], [a, 0.92, m * 2.35], 0.17, PALE); box(a, 0.095, m * 2.35, 0.42, 0.07, 0.42, INK); box(a, 0.03, m * 2.35, 0.72, 0.06, 0.72, WOOD); }
+  });
+  const d = sub(tip, place), turn = Math.atan2(-d[2], d[0]);
+  pen.group(place, spin(Y, turn), S, 1, () => {
+    const box = (x, y, z, w, h, dd, c) => pen.box([x, y, z], [w, h, dd], c);
+    pen.tube([0, 1.08, 0], [0, 1.25, 0], 1.4, INK); box(-0.25, 1.62, 0.2, 2.3, 0.74, 1.3, BLUE); for (let k = 0; k < 5; k++) box(-1 + k * 0.16, 1.62, 0.855, 0.07, 0.44, 0.02, INK);
+    box(0.55, 1.95, -0.79, 1.1, 1.3, 0.66, PALE); box(1.105, 2.08, -0.79, 0.02, 0.86, 0.54, GLASS); box(0.55, 2.12, -1.125, 0.84, 0.78, 0.02, GLASS); box(0.55, 2.63, -0.79, 1.2, 0.06, 0.74, INK);
+    for (let k = 0; k < 3; k++) box(-1.65, 1.42 + k * 0.32, 0, 0.5, 0.31, 1.8, k % 2 ? STEEL : INK);
+    // boom of three sections, each slides in the one before; collars, luffing cylinder, head with sheaves
+    const root = [-0.6, 2.3, 0.1], end = [Math.hypot(d[0], d[2]) / S, d[1] / S, 0.1], L = len(sub(end, root)), way = norm(sub(end, root)), over = [-way[1], way[0], 0], on = (l, h = 0, z = 0) => add(add(add(root, way, l), over, h), Z, z);
+    const one = 4.6, two = mix(one, L, 0.5); for (const m of [-1, 1]) box(-0.6, 2.13, 0.1 + m * 0.33, 0.6, 0.62, 0.08, DEEP); pen.tube(on(0, 0, -0.42), on(0, 0, 0.42), 0.2, PALE);
+    const part = (a, b, w, c) => pen.bar(on(a), on(b), w * 1.15, w, c, 1, Y); part(-0.3, one, 0.54, BLUE); part(one - 0.12, one + 0.06, 0.6, INK); part(one, two, 0.42, STEEL); part(two - 0.12, two + 0.05, 0.47, INK); part(two, L - 0.1, 0.31, PALE);
+    const foot = [0.62, 1.95, 0.1], eye = on(2.5, -0.36); pen.tube(foot, mix3(foot, eye, 0.6), 0.24, DEEP); pen.tube(mix3(foot, eye, 0.58), eye, 0.13, PALE); pen.tube(add(eye, Z, -0.2), add(eye, Z, 0.2), 0.17, INK); pen.tube(add(foot, Z, -0.22), add(foot, Z, 0.22), 0.2, INK);
+    for (const m of [-1, 1]) pen.bar(on(L - 0.36, 0, m * 0.18), on(L + 0.14, 0, m * 0.18), 0.36, 0.04, INK); pen.tube(on(L, 0, -0.15), on(L, 0, 0.15), 0.3, PALE); pen.tube(on(0.1, 0.36), on(L, 0.17), 0.03, PALE);
+  });
+}
 function assembly(pen, t) {
-  const CYCLE = 30, c = mod(t / CYCLE + 0.04, 1), up = c < 0.5, w = clamp((up ? c * 2 : 2 - c * 2) * 1.08 - 0.04);
-  const half = 1.75, deep = 1.1, hook = hookAt(w);
+  const CYCLE = 30, c = mod(t / CYCLE + 0.04, 1), up = c < 0.5, w = clamp((up ? c * 2 : 2 - c * 2) * 1.08 - 0.04), half = 1.75, deep = 1.1, hook = hookAt(w), web = 0.0143;
+  pen.box([0, GROUND - 0.14, 0], [4.9, 0.16, 3.4], STONE);
   for (const x of [-half, half]) for (const z of [-deep, deep]) {
-    pen.beam([x, GROUND, z], [x, TOP - 0.14, z], [1, 0, 0], 0.28, 0.26, 1);
-    pen.box([x, GROUND - 0.03, z], 0.5, 0.06, 0.46, 0.7);
-    pen.box([x, TOP - 0.15, z], 0.36, 0.04, 0.32, 0.8);
+    pen.beam([x, GROUND, z], [x, TOP - 0.18, z], 0.28, 0.26, STEEL, 1, X); pen.box([x, GROUND - 0.03, z], [0.54, 0.06, 0.48], PLATE); pen.box([x, TOP - 0.16, z], [0.38, 0.04, 0.32], PLATE);
+    for (const a of [-1, 1]) { for (const d of [-1, 1]) pen.bolt([x + a * 0.205, GROUND, z + d * 0.17], Y, 0.06); pen.put('rib', [x + a * 0.14, GROUND, z], a > 0 ? NONE : HALF_TURN, [0.9, 0.8, 1], PLATE); }
   }
-  for (const z of [-deep, deep]) pen.beam([-half + 0.15, -0.35, z], [half - 0.15, -0.35, z], [0, 1, 0], 0.24, 0.2, 0.85);
-  for (const x of [-half, half]) pen.beam([x, -0.35, -deep + 0.15], [x, -0.35, deep - 0.15], [0, 1, 0], 0.24, 0.2, 0.85);
+  // beams of the first floor, bolted through end plates
+  for (const z of [-deep, deep]) {
+    const e = half - 0.14, y = -0.35; pen.beam([-e + 0.024, y, z], [e - 0.024, y, z], 0.24, 0.2, STEEL);
+    for (const m of [-1, 1]) { pen.box([m * (e - 0.012), y, z], [0.024, 0.3, 0.24], PLATE); for (const a of [-1, 1]) for (const d of [-1, 1]) pen.bolt([m * (e - 0.024), y + a * 0.075, z + d * 0.07], [-m, 0, 0], 0.045); }
+  }
+  for (const x of [-half, half]) {
+    const e = deep - web, y = -0.35; pen.beam([x, y, -e + 0.02], [x, y, e - 0.02], 0.24, 0.2, STEEL);
+    for (const m of [-1, 1]) { pen.box([x, y, m * (e - 0.01)], [0.21, 0.28, 0.02], PLATE); for (const a of [-1, 1]) for (const d of [-1, 1]) pen.bolt([x + d * 0.06, y + a * 0.07, m * (e - 0.02)], [0, 0, -m], 0.04); }
+  }
+  for (const m of [-1, 1]) {                                     // bracing of the back bay: two rods side by side, gussets on the column flanges
+    const o = -deep + m * 0.024, e = half - 0.14, a = [-m * (e - 0.12), GROUND + 0.22, o], b = [m * (e - 0.12), -0.62, o], d = norm(sub(b, a)); pen.tube(a, b, 0.045, PALE); pen.tube(mix3(a, b, 0.6), mix3(a, b, 0.69), 0.07, PLATE);
+    for (const [q, k, s] of [[a, 1, -m], [b, -1, m]]) { pen.box([s * (e - 0.12), q[1], -deep], [0.24, 0.26, 0.022], PLATE); for (const i of [0.0, 0.06]) pen.bolt([q[0] + d[0] * k * i, q[1] + d[1] * k * i, -deep + m * 0.046], [0, 0, m], 0.034); }
+  }
   // the two travelling beams: on the ground, on the hook, in place
-  const beams = [[0.06, 0.45, -deep, 2.7], [0.62, 0.95, deep, 3.3]];
-  let carry = 0;
+  const beams = [[0.06, 0.45, -deep, 2.7], [0.62, 0.95, deep, 3.3]]; let carry = 0;
   beams.forEach(([a, b, z, gz], i) => {
-    const p = w < a ? [0.3, GROUND + 0.25, gz] : w > b ? [0, TOP, z] : add(hook, [0, -SLING, 0]);
-    const on = w >= a - 0.012 && w <= b + 0.004 ? 1 : 0;
-    const swing = on * Math.sin(t * 1.1) * 0.05 * smooth(a, a + 0.1, w) * (1 - smooth(b - 0.15, b - 0.08, w));
-    const e = [half + 0.2, 0, swing * 3];
-    pen.beam(add(p, e, -1), add(p, e), [0, 1, 0], 0.28, 0.24, 1);
-    carry = Math.max(carry, on);
-    const tight = smooth(b - 0.07, b - 0.005, w);              // bolts turn in from below the seat
-    for (const s of [-1, 1]) for (const d of [-0.09, 0.09]) for (const q of [-0.08, 0.08]) {
-      const o = [s * half + d, TOP - 0.2 - (1 - tight) * 0.55, z + q], turn = tight * 9, r = 0.042;
-      const u = [Math.cos(turn), 0, Math.sin(turn)], v = [-u[2], 0, u[0]];
-      pen.ring(o, u, v, r, r, 6, tight); pen.ring(add(o, [0, -0.045, 0]), u, v, r, r, 6, tight);
-      pen.line(o, add(o, [0, 0.17, 0]), tight);
-    }
+    const p = w < a ? [0.3, GROUND + 0.25, gz] : w > b ? [0, TOP, z] : add(hook, [0, -SLING, 0]), on = w >= a - 0.012 && w <= b + 0.004 ? 1 : 0;
+    const swing = on * Math.sin(t * 1.1) * 0.05 * smooth(a, a + 0.1, w) * (1 - smooth(b - 0.15, b - 0.08, w)), l = half + 0.2; carry = Math.max(carry, on);
+    pen.group(p, spin(Y, -swing * 1.4), 1, 1, () => {
+      pen.beam([-l, 0, 0], [l, 0, 0], 0.28, 0.24, PALE); for (const x of [-half, half]) for (const m of [-1, 1]) pen.box([x, 0, m * 0.066], [0.024, 0.226, 0.1], PLATE);
+      for (const x of [-0.95, 0.95]) { pen.box([x, 0.18, 0], [0.12, 0.09, 0.022], PLATE); pen.tube([x, 0.19, -0.035], [x, 0.19, 0.035], 0.04, PALE); if (on) for (const d of [-0.03, 0.03]) pen.tube([x, 0.2, d], [x * 0.03, SLING - 0.07, d * 0.4], 0.02, PALE, 1); }
+    });
+    const tight = smooth(b - 0.07, b - 0.005, w);                // bolts turn in from below the seat, nuts sit on the flange
+    for (const s of [-1, 1]) for (const d of [-0.09, 0.09]) for (const q of [-0.075, 0.075]) { pen.bolt([s * half + d, TOP - 0.18, z + q], [0, -1, 0], 0.05, tight); pen.bolt([s * half + d, TOP - 0.113, z + q], Y, 0.04, tight); }
     pen.label([half + 0.35, TOP + 0.1, z], 'Bolted', smooth(b - 0.02, b, w) * (1 - smooth(b + 0.06, b + 0.1, w)), 'warm');
   });
-  // sling, hook, rope
-  for (const x of [-0.95, 0.95]) for (const z of [-0.05, 0.05]) pen.line(add(hook, [0, 0, z]), add(hook, [x, 0.14 - SLING, z]), carry);
-  pen.box(add(hook, [0, 0.17, 0]), 0.16, 0.2, 0.1, 1);
-  const bend = [];
-  for (let i = 0; i <= 8; i++) { const a = 1.9 - i / 8 * 4.6; bend.push(add(hook, [Math.cos(a) * 0.06, Math.sin(a) * 0.06, 0])); }
-  pen.path(bend, 1);
-  const tip = [hook[0], 3.15, hook[2]];
-  for (const z of [-0.03, 0.03]) pen.line(add(hook, [0, 0.27, z]), add(tip, [0, 0, z]), 0.85);
-  // mobile crane: telescopic boom follows the load
-  const foot = [4.1, GROUND + 0.75, 1.1], at = (u) => mix3(foot, tip, u);
-  const flat = norm([tip[0] - foot[0], 0, tip[2] - foot[2]]), side = [-flat[2], 0, flat[0]], lift = cross(side, norm(sub(tip, foot)));
-  const cut = (o, r) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => add(add(o, side, a * r), lift, b * r * 1.25));
-  for (const [a, b, r] of [[0, 0.46, 0.17], [0.38, 0.74, 0.13], [0.68, 1, 0.09]]) {
-    const p = cut(at(a), r), q = cut(at(b), r);
-    pen.loop(p, 0.9); pen.loop(q, 0.9);
-    for (let i = 0; i < 4; i++) pen.line(p[i], q[i], 0.9);
-  }
-  for (const s of [-0.05, 0.05]) pen.line(add(foot, [flat[0] * 0.55, -0.25, flat[2] * 0.55]), add(at(0.3), side, s), 0.8);
-  pen.box([4.4, GROUND + 0.42, 1.1], 2.3, 0.26, 0.8, 0.9);
-  pen.box([5.1, GROUND + 0.86, 1.32], 0.62, 0.6, 0.36, 0.9);
-  for (const x of [3.65, 4.4, 5.15]) for (const z of [0.68, 1.52]) pen.ring([x, GROUND + 0.22, z], [1, 0, 0], [0, 1, 0], 0.22, 0.22, 14, 0.9);
-  // site grid and beam supports
-  for (let i = 0; i < 7; i++) pen.line([-3.2 + i, GROUND - 0.06, -1.8], [-3.2 + i, GROUND - 0.06, 3.9], 0.15);
-  for (const x of [-0.8, 1.4]) pen.box([x, GROUND + 0.03, 3], 0.14, 0.12, 1.1, 0.5);
+  // hook block on two falls of rope
+  const tip = [hook[0], 3.15, hook[2]]; pen.box(add(hook, [0, 0.13, 0]), [0.13, 0.16, 0.1], BLUE); pen.tube(add(hook, [0, 0.15, -0.062]), add(hook, [0, 0.15, 0.062]), 0.1, PALE); pen.put('hook', add(hook, [0, 0.04, 0]), NONE, [0.62, 0.62, 0.62], PALE);
+  for (const x of [-0.035, 0.035]) pen.tube(add(hook, [x, 0.19, 0]), add(tip, [x, -0.02, 0]), 0.014, PALE);
+  crane(pen, [4.1, GROUND - 0.06, 4.6], tip);
+  // timber under the waiting beams, ground marks, the crew
+  for (const x of [-0.8, 1.4]) pen.box([x, GROUND + 0.025, 3], [0.14, 0.17, 1.2], WOOD);
+  for (let i = 0; i < 10; i++) pen.box([i * 0.9 - 2.5, GROUND - 0.066, 3.95], [0.008, 0.008, 4.5], STONE); for (let i = 0; i < 6; i++) pen.box([1.55, GROUND - 0.066, 1.7 + i * 0.9], [8.1, 0.008, 0.008], STONE);
+  const arm = up ? 1 : -1, wave = Math.sin(t * 2.4); 
+  person(pen, { p: [-1.75, GROUND - 0.06, 2.75], yaw: 1.5, s: 0.47, skin: 0, hat: BLUE, jacket: BLUE, look: 0.1, hands: [[-0.46, 1.66 + wave * 0.05, 0.1 + wave * 0.05], [0.42, 1.25, 0.12]] });
+  person(pen, { p: [-2.15, GROUND - 0.06, 1.0], yaw: 1.9, s: 0.47, skin: 2, jacket: DEEP, hands: [[-0.1, 1.12, 0.33], [0.13, 1.1, 0.33]], hold: [(p) => { pen.box(add(p, [0.12, 0.05, 0.02]), [0.3, 0.012, 0.22], PALE, 1, spin(X, 0.4)); }] });
+  person(pen, { p: [0.35, GROUND - 0.06, 4.15], yaw: 2.7, s: 0.47, skin: 3, jacket: BLUE, look: 0.2 });
   pen.label(add(hook, [0.2, 0.3, 0]), up ? 'Assembly' : 'Disassembly', smooth(0, 0.03, Math.min(c, Math.abs(c - 0.5), 1 - c)), 'warm');
 }
 
-/* yaw, pitch, distance, middle of the picture, how much of the panel the drawing may fill */
+/* yaw, pitch, distance, middle of the picture, how much of the panel the drawing may fill; ends: middle, start and end of the fade along x */
+const FAR = [0, 60, 90];
 const SCENES = [
-  { draw: structures, yaw: 0.62, pitch: 0.30, dist: 15, mid: [0, -0.1, 0.2], size: 2.35 },
-  { draw: welding, yaw: 0.34, pitch: 0.42, dist: 9, mid: [0.55, -0.2, 0], size: 1.42 },
-  { draw: outsourcing, yaw: 0.5, pitch: 0.16, dist: 9, mid: [0.1, 0.2, 0], size: 2.0 },
-  { draw: assembly, yaw: 0.5, pitch: 0.34, dist: 13, mid: [1.25, 0.3, 0.8], size: 2.4 },
+  { draw: structures, yaw: 0.62, pitch: 0.30, dist: 15, mid: [0.1, -0.25, 0], size: 2.95, ends: FAR },
+  { draw: welding, yaw: 0.34, pitch: 0.42, dist: 9, mid: [0.55, -0.2, 0], size: 1.42, ends: [0.55, 2.5, 3.9] },
+  { draw: outsourcing, yaw: 0.5, pitch: 0.16, dist: 9, mid: [0.1, 0.05, 0], size: 2.0, ends: [0, 2.7, 3.8] },
+  { draw: assembly, yaw: 0.5, pitch: 0.34, dist: 13, mid: [1.65, -0.05, 2.1], size: 3.15, ends: FAR },
 ];
 
 /* ---------- pinned section ---------- */
 function startServices() {
   const root = document.getElementById('services');
-  const panel = root.querySelector('.panel'), canvas = panel.querySelector('canvas'), ctx = canvas.getContext('2d');
+  const panel = root.querySelector('.panel');
+  // three layers: stars behind, the solid parts, light and names in front
+  const [sky, body, front] = panel.querySelectorAll('canvas'), back = sky.getContext('2d'), ctx = front.getContext('2d');
+  let solids = null;
   const items = [...root.querySelectorAll('.service')];
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const pens = [new Pen(), new Pen()];
@@ -345,20 +296,21 @@ function startServices() {
   function shape() {                                           // rounded panel with a notch on the text side
     W = panel.clientWidth; H = panel.clientHeight;
     ratio = Math.min(devicePixelRatio, 2);
-    canvas.width = Math.round(W * ratio); canvas.height = Math.round(H * ratio);
+    for (const c of [sky, front]) { c.width = Math.round(W * ratio); c.height = Math.round(H * ratio); }
+    solids?.size(W, H, Math.min(ratio, W > 520 ? 1.75 : 2));
     const wide = W > 520, n = wide ? 30 : 0, a = H * 0.09, b = H * 0.62, s = 46, r = 14, k = 9;
     panel.style.clipPath = wide
       ? `path("M${r} 0H${W - r}Q${W} 0 ${W} ${r}V${H - r}Q${W} ${H} ${W - r} ${H}H${r}Q0 ${H} 0 ${H - r}V${b + s + k}Q0 ${b + s} ${k * 0.55} ${b + s - k * 0.84}L${n - k * 0.55} ${b + k * 0.84}Q${n} ${b} ${n} ${b - k}V${a + s + k}Q${n} ${a + s} ${n - k * 0.55} ${a + s - k * 0.84}L${k * 0.55} ${a + k * 0.84}Q0 ${a} 0 ${a - k}V${r}Q0 0 ${r} 0Z")`
       : `inset(0 round ${r}px)`;
   }
 
-  const LEVELS = 10, buckets = Array.from({ length: LEVELS * 2 }, () => []);
-  const eye = { yaw: 0, pitch: 0, dist: 0, size: 0, mid: [0, 0, 0] };
+  const eye = { yaw: 0, pitch: 0, dist: 0, size: 0, mid: [0, 0, 0], zoom: 1, ox: 0, oy: 0 };
   const out = new Float64Array(3);
   let cy, sy, cp, sp, zoom, ox, oy;
   function aim() {
     cy = Math.cos(eye.yaw); sy = Math.sin(eye.yaw); cp = Math.cos(eye.pitch); sp = Math.sin(eye.pitch);
     zoom = Math.min(W, H * 1.15) / 2 / eye.size * 0.62 * eye.dist; ox = W * 0.52; oy = H * 0.5;
+    Object.assign(eye, { zoom, ox, oy });
   }
   function project(x, y, z) {
     x -= eye.mid[0]; y -= eye.mid[1]; z -= eye.mid[2];
@@ -369,11 +321,12 @@ function startServices() {
 
   function dots() {                                            // sparse points of a square lattice
     const cell = 24, drift = -place * cell * 3;
-    ctx.fillStyle = 'rgba(255,255,255,.72)';
+    back.setTransform(ratio, 0, 0, ratio, 0, 0); back.clearRect(0, 0, W, H);
+    back.fillStyle = 'rgba(255,255,255,.72)';
     const top = Math.floor(-drift / cell);
     for (let j = top; j <= top + H / cell + 1; j++) for (let i = 0; i < W / cell; i++) {
       const h = hash(i * 13.7 + j * 71.3);
-      if (h > 0.915) { const s = h > 0.97 ? 1.7 : 1.1; ctx.fillRect(i * cell + 12, j * cell + drift, s, s); }
+      if (h > 0.915) { const s = h > 0.97 ? 1.7 : 1.1; back.fillRect(i * cell + 12, j * cell + drift, s, s); }
     }
   }
 
@@ -383,7 +336,7 @@ function startServices() {
       if (!project(...l.p)) continue;
       const room = W - 14 - out[0] - 10 - ctx.measureText(l.text.toUpperCase()).width;   // fade before the panel edge
       if (room <= 0) continue;
-      ctx.globalAlpha = l.light * k * clamp(room / 30);
+      ctx.globalAlpha = l.light * k * clamp(room / 30); ctx.fillStyle = 'rgba(6,9,13,.72)'; ctx.beginPath(); ctx.roundRect(out[0] - 7, out[1] - 14, ctx.measureText(l.text.toUpperCase()).width + 23, 21, 4); ctx.fill();
       ctx.fillStyle = l.tone === 'warm' ? '#ff9a62' : '#cfd9e2';
       ctx.fillRect(out[0], out[1] - 5, 3, 3);
       ctx.fillText(l.text.toUpperCase(), out[0] + 10, out[1]);
@@ -391,7 +344,19 @@ function startServices() {
     ctx.globalAlpha = 1;
   }
 
+  function light(pen, k) {                                     // smoke, the arc and sparks lie over the solid parts
+    if (k <= 0.01 || !pen.glows.length) return;
+    const blob = (l, stops, k) => { if (!project(...l.p)) return; const r = l.r / out[2] * zoom, g = ctx.createRadialGradient(out[0], out[1], 0, out[0], out[1], r); for (const [at, c] of stops) g.addColorStop(at, c); ctx.globalAlpha = l.k * k; ctx.fillStyle = g; ctx.fillRect(out[0] - r, out[1] - r, r * 2, r * 2); };
+    for (const l of pen.puffs) blob(l, [[0, 'rgba(205,218,232,1)'], [0.5, 'rgba(205,218,232,.42)'], [1, 'rgba(205,218,232,0)']], k);
+    ctx.globalCompositeOperation = 'lighter';
+    for (const l of pen.glows) blob(l, [[0, 'rgba(255,252,244,1)'], [0.1, 'rgba(255,236,206,.85)'], [0.3, 'rgba(255,170,96,.28)'], [1, 'rgba(255,140,60,0)']], k);
+    ctx.lineCap = 'round'; ctx.strokeStyle = '#ffc89a'; ctx.lineWidth = W > 520 ? 1.5 : 1.1;
+    for (const [a, b, v] of pen.sparks) { if (!project(...a)) continue; const x = out[0], y = out[1]; if (!project(...b)) continue; ctx.globalAlpha = v * k; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(out[0], out[1]); ctx.stroke(); }
+    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+  }
+
   function paint(t) {
+    if (!solids) { solids = new Solids(body); shape(); }
     const i = Math.min(SCENES.length - 2, Math.floor(clamp(place, 0, SCENES.length - 1))), m = clamp(place - i);
     const [A, B] = pens, a = SCENES[i], b = SCENES[i + 1];
     A.start(); B.start();
@@ -403,41 +368,13 @@ function startServices() {
     eye.dist = mix(a.dist, b.dist, e); eye.size = mix(a.size, b.size, e); eye.mid = mix3(a.mid, b.mid, e);
     aim();
 
+    dots();
+    const arc = [0.7, -0.7, 0.12, (m < 0.999 ? A.arc * (1 - smooth(0, 0.3, m)) : 0) + (m > 0.001 ? B.arc * smooth(0.75, 1, m) : 0)];
+    const ends = m < 0.5 ? a.ends.map((v, c) => (c ? v + smooth(0, 0.5, m) * 12 : v)) : b.ends.map((v, c) => (c ? v + smooth(1, 0.5, m) * 12 : v));
+    solids.draw(A, B, m, eye, arc, ends);
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
     ctx.clearRect(0, 0, W, H);
-    dots();
-    for (const q of buckets) q.length = 0;
-    const count = Math.max(A.n, B.n), p = A.data, q = B.data, v = new Float64Array(8);
-    for (let k = 0; k < count; k++) {
-      // a drawing with fewer lines lends its lines more than once, the copies are unlit
-      const f = (A.n ? k % A.n : 0) * STRIDE, g = (B.n ? k % B.n : 0) * STRIDE;
-      if (!B.n || m <= 0.001) for (let c = 0; c < 8; c++) v[c] = p[f + c];
-      else if (!A.n) for (let c = 0; c < 8; c++) v[c] = q[g + c];
-      else {
-        const h = hash(k * 0.731), late = 0.42 * (0.65 * k / count + 0.35 * h), z = smooth(late, late + 0.58, m), arch = Math.sin(z * Math.PI);
-        for (let c = 0; c < 6; c++) v[c] = mix(p[f + c], q[g + c], z);
-        v[6] = mix(k < A.n ? p[f + 6] : 0, k < B.n ? q[g + 6] : 0, z) + arch * 0.12;
-        v[7] = mix(p[f + 7], q[g + 7], z);
-        // on the way a line shortens to a speck and swings around the middle
-        const s = arch * 0.42;
-        for (let c = 0; c < 3; c++) { const x = v[c], y = v[c + 3], o = (hash(k * 1.3 + c * 17) - 0.5) * arch * 1.5; v[c] = mix(x, y, s) + o; v[c + 3] = mix(y, x, s) + o; }
-      }
-      if (v[6] < 0.03 || !project(v[0], v[1], v[2])) continue;
-      const x = out[0], y = out[1], d = out[2];
-      if (!project(v[3], v[4], v[5])) continue;
-      const depth = clamp(1.25 - ((d + out[2]) / 2 - eye.dist + 3) * 0.085, 0.25, 1);
-      const level = Math.min(LEVELS - 1, Math.floor(clamp(v[6] * depth) * LEVELS));
-      buckets[level + (v[7] > 0.35 ? LEVELS : 0)].push(x, y, out[0], out[1]);
-    }
-    ctx.lineWidth = W > 520 ? 1.15 : 0.9;
-    ctx.lineCap = 'round';
-    buckets.forEach((list, k) => {
-      if (!list.length) return;
-      ctx.strokeStyle = `rgba(${k >= LEVELS ? '255,196,150' : '232,240,248'},${((k % LEVELS) + 0.7) / LEVELS})`;
-      ctx.beginPath();
-      for (let c = 0; c < list.length; c += 4) { ctx.moveTo(list[c], list[c + 1]); ctx.lineTo(list[c + 2], list[c + 3]); }
-      ctx.stroke();
-    });
+    light(A, m > 0.001 ? 1 - smooth(0, 0.25, m) : 1); light(B, smooth(0.8, 1, m));
     ctx.font = `500 ${W > 520 ? 12 : 10}px "Geist Mono", monospace`;
     ctx.letterSpacing = '1.4px';
     text(A.labels, m > 0.001 ? 1 - m * 5 : 1);
@@ -468,7 +405,7 @@ function startServices() {
     pointer.sy += (pointer.y - pointer.sy) * (1 - Math.exp(-4 * dt));
     const began = performance.now();
     paint(calm ? 8.5 : ms / 1000);
-    window.__services = { place, goal, lines: Math.max(pens[0].n, pens[1].n), paintMs: performance.now() - began };
+    window.__services = { place, goal, paintMs: performance.now() - began };
   }
 
   if (!calm && matchMedia('(pointer: fine)').matches) addEventListener('pointermove', (e) => { pointer.x = e.clientX / innerWidth - 0.5; pointer.y = e.clientY / innerHeight - 0.5; });

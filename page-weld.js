@@ -1,17 +1,32 @@
 // Welding services: the pointer is a torch on the first screen; five processes drawn in section.
-import { loop, story, clamp, smooth, mix, hash, calm } from './boxes.js?v=44';
+import { THREE, Picture, Stage, addShape, V, Z, loop, story, clamp, smooth, mix, hash, calm, INK as DARK, BLUE as PAINT, DEEP as DEEPER, STEEL as METAL } from './boxes.js?v=59';
+import { sheet } from './figures.js?v=59';
 const TAU = Math.PI * 2;
+
+/* ---------- the part: an I-beam let into a bolted end plate ---------- */
+const OUTLINE = (() => { const w = 1.96, h = 2.2, f = 0.36, b = 0.17, r = 0.17; return [[-w / 2, h / 2], [w / 2, h / 2], [w / 2, h / 2 - f], [b + r, h / 2 - f], [b, h / 2 - f - r], [b, -h / 2 + f + r], [b + r, -h / 2 + f], [w / 2, -h / 2 + f], [w / 2, -h / 2], [-w / 2, -h / 2], [-w / 2, -h / 2 + f], [-b - r, -h / 2 + f], [-b, -h / 2 + f + r], [-b, h / 2 - f - r], [-b - r, h / 2 - f], [-w / 2, h / 2 - f]]; })();
+function joint() {
+  const p = new Picture({ yaw: -0.42, pitch: 0.16, mid: V(0, 0, 0), radius: 2.45, push: 0 });
+  addShape('section', sheet([...OUTLINE].reverse(), 3.4)); p.add(V(0, 0, -1.69), V(1, 1, 1), METAL, undefined, { k: 'section', solo: true });
+  const plate = p.box(0, 0, -0.08, 3.1, 3.2, 0.16, PAINT), back = p.box(0, 0, -0.24, 3.1, 3.2, 0.16, DEEPER);
+  for (const m of [-1, 1]) for (const y of [-1.38, -0.46, 0.46, 1.38]) { p.fix(plate, V(m * 1.31, y, 0.008), V(0.27, 0.27, 0.016), METAL); p.bolt(plate, V(m * 1.31, y, 0.014), Z, 0.2); p.bolt(back, V(m * 1.31, y, -0.32), V(0, 0, -1), 0.2); }
+  // ribs of the column behind the plate
+  for (const m of [-1, 1]) { p.box(m * 1.25, 0, -1.07, 0.09, 3.2, 1.5, DEEPER); for (const y of [-1.45, 1.45]) p.box(0, y, -1.07, 2.41, 0.08, 1.5, DEEPER); }
+  return p;
+}
 
 /* ---------- the torch ---------- */
 {
-  const root = document.getElementById('weld-hero'), canvas = root.querySelector('canvas'), ctx = canvas.getContext('2d'), cold = document.createElement('canvas'), old = cold.getContext('2d');
+  const root = document.getElementById('weld-hero'), [under, canvas] = root.querySelectorAll('canvas'), ctx = canvas.getContext('2d'), cold = document.createElement('canvas'), old = cold.getContext('2d');
   let W = 1, H = 1, R = 1, seam = [], sparks = [], n = 0, head = null, path = [], length = 0, run = 0, hand = 0, mouse = null, flash = 0;
+  const part = joint(), stage = new Stage(under, [part], { night: 1, wide: { w: 0.3, h: 0.4, x: 0.225, y: -0.07 }, tall: { w: 0.45, h: 0.25, x: 0, y: -0.13 } }), light = new THREE.PointLight('#8ec5ff', 0, 9, 1.6), ray = V(0, 0, 0);
+  stage.still = true; stage.sun.intensity = 0.55; stage.scene.traverse((o) => { if (o.isHemisphereLight) o.intensity = 0.5; }); stage.floor.visible = false; stage.scene.add(light);
   function size() {
     W = canvas.clientWidth || 1; H = canvas.clientHeight || 1; R = Math.min(devicePixelRatio, 1.75);
     for (const c of [canvas, cold]) { c.width = Math.round(W * R); c.height = Math.round(H * R); } seam = []; head = null; run = 0;
-    // the outline of an I-beam, waiting to be welded
-    const narrow = W <= 820, w = narrow ? W * 0.62 : Math.min(W * 0.27, H * 0.5), h = w * 1.12, x = narrow ? W * 0.5 : W * 0.735, y = narrow ? H * 0.37 : H * 0.44, f = h * 0.17, b = w * 0.09, r = w * 0.09;
-    path = [[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, -h / 2 + f], [b + r, -h / 2 + f], [b, -h / 2 + f + r], [b, h / 2 - f - r], [b + r, h / 2 - f], [w / 2, h / 2 - f], [w / 2, h / 2], [-w / 2, h / 2], [-w / 2, h / 2 - f], [-b - r, h / 2 - f], [-b, h / 2 - f - r], [-b, -h / 2 + f + r], [-b - r, -h / 2 + f], [-w / 2, -h / 2 + f], [-w / 2, -h / 2]].map(([a, c]) => [x + a, y + c]);
+    // the outline of the beam as the camera sees it, waiting to be welded
+    stage.resize(); stage.draw(part, part, 1, 0, 0); stage.camera.updateMatrixWorld();
+    path = OUTLINE.map(([a, b]) => { const p = V(a, b, 0.012).project(stage.camera); return [(p.x + 1) / 2 * W, (1 - p.y) / 2 * H]; }); path.push(path[0]);
     length = path.slice(1).reduce((s, p, i) => s + Math.hypot(p[0] - path[i][0], p[1] - path[i][1]), 0);
     if (calm) { ctx.setTransform(R, 0, 0, R, 0, 0); let a = null; for (let d = 0; d <= length; d += 5) { const p = along(d); if (a) scale(ctx, p[0], p[1], Math.atan2(p[1] - a[1], p[0] - a[0]), 9); a = p; } }
   }
@@ -36,6 +51,9 @@ const TAU = Math.PI * 2;
     if (calm) return;
     const was = hand > 0; hand -= dt;
     if (hand > 0 && mouse) { weld(...mouse); } else { if (was) head = null; run += dt * length / 6.5; if (run > length + 500) run = 0; if (run <= length) weld(...along(run)); else head = null; }
+    // the arc lights the steel around it
+    if (head) { const c = stage.camera.position; ray.set(head[0] / W * 2 - 1, 1 - head[1] / H * 2, 0.5).unproject(stage.camera).sub(c); light.position.copy(c).addScaledVector(ray, (0.32 - c.z) / ray.z); }
+    light.intensity = head ? 5 * (0.7 + 0.3 * hash(Math.floor(t * 40))) : light.intensity * 0.9; stage.hand.on = stage.hand.want = 0; stage.draw(part, part, 1, t, dt);
     if (head) for (let k = 0; k < 2; k++) spark(head[0], head[1], hash(Math.floor(t * 60) + k) * TAU);
     old.setTransform(R, 0, 0, R, 0, 0);
     old.globalCompositeOperation = 'destination-out'; old.fillStyle = 'rgba(0,0,0,.012)'; if (Math.floor(t * 12) !== flash) { flash = Math.floor(t * 12); old.fillRect(0, 0, W, H); } old.globalCompositeOperation = 'source-over';

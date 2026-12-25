@@ -1,7 +1,8 @@
 // First scene: the hall from outside, taken apart, put together as the inside with four zones, then the bare steel
 // and a flight through it into the dark. One gesture plays the way to the next stop, where a heading is typed.
 import * as THREE from 'three';
-import { buildHall, ZONES, V, mix, hash, HALF, EAVE } from './hall.js?v=44';
+import { buildHall, ZONES, V, mix, hash, HALF, EAVE } from './hall.js?v=45';
+import { makeFilm } from './film.js?v=48';
 
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
@@ -15,6 +16,8 @@ const caps = [...box.querySelectorAll('.cap')], tags = [...pins.children];
 flight.style.height = `${LAST * 100}vh`;
 
 let pos = 0, trip = null, shown = -1, mine = -99, loop = 0, last = 0, arrived = 0, light = null;
+// wide screens play the film; the drawing below serves upright phones and is the spare if the film cannot be loaded
+const film = makeFilm(), filmed = () => !tall && !film.failed;
 const unit = () => flight.offsetHeight / LAST, bound = () => flight.offsetHeight;
 const pointer = { x: 0, y: 0, sx: 0, sy: 0 };
 
@@ -51,11 +54,30 @@ Object.assign(sun.shadow.camera, { left: -34, right: 34, top: 34, bottom: -34, n
 sun.position.set(22, 52, 6); sun.target.position.set(0, 0, -16);
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400).rotateX(-Math.PI / 2), new THREE.ShadowMaterial({ color: '#17324f', opacity: 0.2 }));
 ground.receiveShadow = true;
-scene.add(mesh, ground, sun, sun.target, new THREE.HemisphereLight('#ffffff', '#dbe6f2', 2.0));
+// drawn floor around the hall: 3 m cells in line with its bays, a small cross on every joint, lost in the distance
+const net = new THREE.Mesh(new THREE.PlaneGeometry(700, 700).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false, uniforms: { uShow: { value: 1 }, uReach: { value: 120 } },
+  vertexShader: 'varying vec3 vAt; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vAt = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+  fragmentShader: `
+    varying vec3 vAt; uniform float uShow, uReach;
+    void main() {
+      vec2 c = vAt.xz / 3.0, px = max(fwidth(c), vec2(1e-5)), d = abs(fract(c - 0.5) - 0.5);
+      vec2 thin = clamp(0.95 - d / px, 0.0, 1.0) * (1.0 - smoothstep(0.1, 0.4, px));
+      vec2 bold = clamp(1.3 - d / px, 0.0, 1.0);
+      float cross = max(bold.x * step(d.y, 0.085), bold.y * step(d.x, 0.085)) * (1.0 - smoothstep(0.03, 0.1, max(px.x, px.y)));
+      float far = 1.0 - smoothstep(0.3, 1.0, distance(vAt.xz, vec2(0.0, -16.0)) / uReach);
+      float a = max(max(thin.x, thin.y) * 0.72, cross) * far * uShow;
+      gl_FragColor = vec4(0.012, 0.11, 0.42, a);
+      #include <colorspace_fragment>
+    }` }));
+net.renderOrder = -1; net.frustumCulled = false;
+scene.add(mesh, net, ground, sun, sun.target, new THREE.HemisphereLight('#ffffff', '#dbe6f2', 2.0));
 
 let W = 1, H = 1, tall = false;
 function resize() {
-  W = innerWidth; H = canvas.clientHeight || innerHeight; tall = W / H < 0.85;
+  tall = innerWidth / innerHeight < 0.85; document.documentElement.classList.toggle('filmed', filmed());
+  if (filmed()) film.load(() => { resize(); wake(); });
+  W = innerWidth; H = canvas.clientHeight || innerHeight;
   renderer.setPixelRatio(Math.min(devicePixelRatio, W < 820 ? 2 : 1.5));
   renderer.setSize(W, H, false);
   camera.aspect = W / H;
@@ -68,7 +90,13 @@ const SHOTS = {
 };
 const pa = V(0, 0, 0), pb = V(0, 0, 0), s1 = V(0, 0, 0), s2 = V(0, 0, 0), qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), mat = new THREE.Matrix4(), tint = new THREE.Color(), eye = V(0, 0, 0), look = V(0, 0, 0), spot = V(0, 0, 0), away = V(0, 0, 0);
 
+function tone(day) { if (day !== light) { light = day; flight.classList.toggle('light', day); dispatchEvent(new Event('tone')); } }
 function draw(t) {
+  if (filmed()) {
+    film.still(pos); tone(pos < 3.36);
+    if (shown === 2) tags.forEach((el, i) => { const [x, y] = film.pin(i, W, H); el.style.transform = `translate(-50%,-100%) translate(${clamp(x, el.offsetWidth / 2 + 8, W - el.offsetWidth / 2 - 8).toFixed(1)}px,${(y - 30).toFixed(1)}px)`; });
+    return;
+  }
   const k = Math.min(3, Math.floor(pos)), f = pos - k;
   for (let i = 0; i < N; i++) {
     const e = pieces[i], step = Math.min(k, 2), late = e.late[step] * 0.5, z = k > 2 ? 1 : smooth(late, late + 0.5, f), arch = Math.sin(z * Math.PI);
@@ -107,13 +135,13 @@ function draw(t) {
   if (night < 0.5) scene.background.lerpColors(PAPER, DUSK, night * 2); else scene.background.lerpColors(DUSK, NIGHT, night * 2 - 1);
   ground.position.y = pos < 1 ? -0.13 - 2.4 * smooth(0.3, 1, pos) : -0.13 - 2.4 * (1 - smooth(1, 1.6, pos));
   ground.material.opacity = 0.2 * (1 - smooth(2.2, 2.8, pos)); ground.visible = ground.material.opacity > 0.004;
+  net.position.y = ground.position.y - 0.02; net.material.uniforms.uShow.value = 1 - smooth(1.1, 1.6, pos); net.visible = pos < 1.6;
   renderer.render(scene, camera);
   if (shown === 2) tags.forEach((el, i) => {
     spot.copy(ZONES[i][1]).project(camera);
     el.style.transform = `translate(-50%,-100%) translate(${clamp((spot.x + 1) / 2 * W, el.offsetWidth / 2 + 8, W - el.offsetWidth / 2 - 8).toFixed(1)}px,${((1 - spot.y) / 2 * H - 30).toFixed(1)}px)`;
   });
-  const day = pos < 3.1;
-  if (day !== light) { light = day; flight.classList.toggle('light', day); dispatchEvent(new Event('tone')); }
+  tone(pos < 3.1);
 }
 
 /* ---------- way <-> scroll ---------- */
@@ -141,6 +169,7 @@ function paint() {
   grid.style.opacity = g;
   grid.style.transform = g < 1 ? `scale(${(1 + 1.6 * (1 - g) ** 2).toFixed(4)})` : 'none';
   canvas.style.visibility = g === 1 ? 'hidden' : 'visible';
+  for (const r of film.reels) r.el.style.visibility = canvas.style.visibility;
   bar.parentNode.style.opacity = pos === LAST ? 0 : 1;
   bar.style.transform = `scaleX(${pos / LAST})`;
 }
@@ -155,12 +184,14 @@ function go(to) {
   if (trip ? trip.to === to : Math.abs(pos - to) < 0.002) return;
   const k = Math.min(LAST - 1, Math.floor(Math.min(pos, to) + 0.001)), far = Math.abs(to - pos);
   trip = { to, dir: to > pos ? 1 : -1, from: pos, run: 0, time: Math.max(0.7, TIMES[k] * Math.min(1.4, far) * (to < pos ? 0.8 : 1)) };
+  film.stop();
   say(-1);
   if (calm) { pos = to; arrive(); }
   wake();
 }
 function arrive() {
   const { to } = trip;
+  film.stop();
   trip = null; arrived = performance.now(); pos = to;
   scrollToPlace(); paint(); say(to);
 }
@@ -170,9 +201,22 @@ function tick(ms) {
   const dt = clamp((ms - last) / 1000, 0, 0.1), soft = 1 - Math.exp(-4 * dt);
   last = ms;
   if (trip) {
-    trip.run += dt;
-    const u = clamp(trip.run / trip.time), e = u * u * u * (u * (u * 6 - 15) + 10), ease = mix(e, u * u * (3 - 2 * u), 0.6);
-    pos = trip.from + (trip.to - trip.from) * ease;
+    let u = 0;
+    if (filmed() && film.ready && !trip.byHand) {               // the film leads, the page follows
+      if (!film.run && !film.play(pos, trip.to)) trip.byHand = true;
+      const at = film.run && film.follow();
+      if (film.run && !at) { film.stop(); trip.byHand = true; trip.from = pos; }
+      if (at) {
+        pos = at.pos; u = at.done ? 1 : clamp((pos - trip.from) / (trip.to - trip.from));
+        trip.still = trip.at === pos ? (trip.still || 0) + dt : 0; trip.at = pos;
+        if (trip.still > 2.5) u = 1;                            // a film that hangs does not hold the page
+      }
+    } else if (!filmed() || film.ready) {                       // the first trip waits for the film
+      trip.run += dt;
+      u = clamp(trip.run / trip.time);
+      const e = u * u * u * (u * (u * 6 - 15) + 10);
+      pos = trip.from + (trip.to - trip.from) * mix(e, u * u * (3 - 2 * u), 0.6);
+    }
     if (u === 1) arrive();
     else { if (trip.to < LAST && u > 0.72) say(trip.to); scrollToPlace(); paint(); }
   }
@@ -231,7 +275,7 @@ let settle = 0;
 addEventListener('scroll', () => {
   if (Math.abs(scrollY - mine) < 2) return;
   const y = scrollY, end = bound();
-  if (trip) { if (y < end + innerHeight) return; trip = null; }  // a link took us away
+  if (trip) { if (y < end + innerHeight) return; trip = null; film.stop(); }  // a link took us away
   mine = -99;
   if (y >= end - 2) { if (pos < LAST) { pos = LAST; paint(); } say(LAST); return; }
   if (pos === LAST && y > end - unit() * 0.9) return go(LAST - 1);  // coming up from the page: back to the steel
@@ -259,4 +303,4 @@ document.fonts.ready.then(() => {
   wake();
   setTimeout(() => { if (!trip && shown < 0) say(Math.round(pos)); }, calm ? 0 : 500);
 });
-Object.defineProperty(window, '__flight', { get: () => ({ t: pos, place: place(), trip: trip && { to: trip.to }, shown, pieces: N, calls: renderer.info.render.triangles }) });
+Object.defineProperty(window, '__flight', { get: () => ({ t: pos, place: place(), trip: trip && { to: trip.to }, shown, film: film.ready, frame: film.frame, pieces: N, calls: renderer.info.render.triangles }) });
